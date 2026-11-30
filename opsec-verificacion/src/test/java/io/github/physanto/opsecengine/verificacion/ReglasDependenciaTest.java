@@ -33,6 +33,7 @@ public class ReglasDependenciaTest {
     private static final String ATAQUES = PROYECTO + ".ataques..";
     private static final String INFORMES = PROYECTO + ".informes..";
     private static final String CLI = PROYECTO + ".cli..";
+    private static final String JUNIT = PROYECTO + ".junit..";
 
     /** El dominio no depende de ningún otro paquete del proyecto. */
     @ArchTest
@@ -88,6 +89,34 @@ public class ReglasDependenciaTest {
                     .resideInAPackage(CLI)
                     .allowEmptyShould(true)
                     .because("la CLI es una presentación y ningún módulo puede depender de ella");
+
+    /** Ningún módulo depende de la extensión de JUnit. */
+    @ArchTest
+    public static final ArchRule NADIE_DEPENDE_DE_JUNIT =
+            noClasses()
+                    .that()
+                    .resideOutsideOfPackage(JUNIT)
+                    .should()
+                    .dependOnClassesThat()
+                    .resideInAPackage(JUNIT)
+                    .allowEmptyShould(true)
+                    .because(
+                            "la extensión de JUnit es una presentación y ningún módulo puede"
+                                    + " depender de ella");
+
+    /** Las presentaciones solo hablan con el núcleo y el dominio. */
+    @ArchTest
+    public static final ArchRule PRESENTACIONES_SOLO_USAN_EL_NUCLEO =
+            noClasses()
+                    .that()
+                    .resideInAnyPackage(CLI, JUNIT)
+                    .should()
+                    .dependOnClassesThat()
+                    .resideInAnyPackage(AGENTE, PROTOCOLO, ORACULOS, ATAQUES, INFORMES)
+                    .allowEmptyShould(true)
+                    .because(
+                            "las presentaciones solo hablan con los servicios del núcleo; las"
+                                    + " extensiones se descubren con ServiceLoader");
 
     /** Solo el agente usa ByteBuddy. */
     @ArchTest
