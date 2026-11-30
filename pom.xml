@@ -29,6 +29,7 @@
         <module>opsec-ataques</module>
         <module>opsec-informes</module>
         <module>opsec-cli</module>
+        <module>opsec-junit</module>
         <module>opsec-soporte-pruebas</module>
         <module>opsec-verificacion</module>
         <module>apps-practica/clientes-vulnerable</module>
@@ -128,6 +129,11 @@
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>opsec-cli</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>opsec-junit</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
