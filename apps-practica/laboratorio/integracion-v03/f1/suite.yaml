@@ -1,4 +1,4 @@
-# Preparación #67: requiere las dependencias indicadas en matriz.json.
+# Integración #67 (F1, CWE-798 vista como CWE-521).
 suite: integracion-f1
 version: "1"
 enfoques: [SEGURIDAD]
@@ -8,6 +8,20 @@ config:
 casos:
   - id: F1-CASO
     oraculos: [CREDENCIALES-DEBILES]
+    # El caso escribe la cuenta de soporte embebida (F1). El motor no emite SESION en un login
+    # propio del caso, así que la aceptación se declara: la app abre el menú de administrador.
+    autenticacion:
+      intentos:
+        - {pasoUsuario: 3, pasoContrasena: 4, pasoEnvio: 5, usuario: soporte, contrasena: soporte123, debil: true}
+      fallosPermitidos: 3
+      retardoMinimoMs: 1000
+      rechazo:
+        - {tipo: DIALOGO, campos: {texto: "Usuario o contraseña incorrectos."}}
+      # La app no bloquea cuentas; la señal solo cumple el contrato.
+      bloqueo:
+        - {tipo: DIALOGO, campos: {texto: "Cuenta bloqueada."}}
+      aceptacion:
+        - {tipo: VENTANA_ABIERTA, campos: {titulo: Menú administrador}}
     pasos:
       - pulsar: Avanzar
       - pulsar: Nube
