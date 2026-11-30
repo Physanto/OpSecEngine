@@ -104,7 +104,11 @@ public class ReglasDependenciaTest {
                             "la extensión de JUnit es una presentación y ningún módulo puede"
                                     + " depender de ella");
 
-    /** Las presentaciones solo hablan con el núcleo y el dominio. */
+    /**
+     * Las presentaciones no usan el agente ni las extensiones directamente. El protocolo queda
+     * permitido porque la API del núcleo todavía expone algunos de sus tipos ({@code HolaDto},
+     * {@code CodigoResultado}).
+     */
     @ArchTest
     public static final ArchRule PRESENTACIONES_SOLO_USAN_EL_NUCLEO =
             noClasses()
@@ -112,11 +116,12 @@ public class ReglasDependenciaTest {
                     .resideInAnyPackage(CLI, JUNIT)
                     .should()
                     .dependOnClassesThat()
-                    .resideInAnyPackage(AGENTE, PROTOCOLO, ORACULOS, ATAQUES, INFORMES)
+                    .resideInAnyPackage(AGENTE, ORACULOS, ATAQUES, INFORMES)
                     .allowEmptyShould(true)
                     .because(
-                            "las presentaciones solo hablan con los servicios del núcleo; las"
-                                    + " extensiones se descubren con ServiceLoader");
+                            "las presentaciones solo hablan con los servicios del núcleo; el"
+                                    + " agente corre en otra JVM y las extensiones se descubren con"
+                                    + " ServiceLoader");
 
     /** Solo el agente usa ByteBuddy. */
     @ArchTest
