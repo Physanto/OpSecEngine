@@ -63,6 +63,11 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>opsec-junit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>opsec-soporte-pruebas</artifactId>
             <scope>test</scope>
         </dependency>

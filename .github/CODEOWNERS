@@ -28,6 +28,7 @@
 # P3, laboratorio
 /apps-practica/                         @felipegalindez5-hue @Physanto
 /opsec-nucleo/                          @Physanto
+/opsec-junit/                           @Physanto
 
 # Contratos y archivos protegidos: solo el líder
 /pom.xml                                @Physanto

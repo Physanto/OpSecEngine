@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.physanto.opsecengine</groupId>
+        <artifactId>opsec-padre</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>opsec-junit</artifactId>
+
+    <name>OpSecEngine - JUnit</name>
+    <description>Extensión de JUnit 5 y posteriores: la anotación @PruebaSwing y una API fluida para escribir casos del motor como pruebas JUnit.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>opsec-nucleo</artifactId>
+        </dependency>
+        <dependency>
+            <!-- La extensión se escribe contra la API de JUnit; quien la usa ya tiene JUnit -->
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Oráculos: el núcleo los descubre con ServiceLoader; esta extensión no los usa en el código -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>opsec-oraculos</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <!-- Jar del agente: se copia como recurso de la extensión. Se declara solo para que el
+                 reactor lo construya antes; se excluye del classpath de las pruebas -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>opsec-agente</artifactId>
+            <classifier>agente</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- App de práctica para el ejemplo; solo ordena el reactor y no entra en el classpath -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>opsec-clientes-vulnerable</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <!-- Copia el jar del agente como recurso de la extensión, antes de empaquetar -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>agente-como-recurso</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>${project.groupId}</groupId>
+                                    <artifactId>opsec-agente</artifactId>
+                                    <version>${project.version}</version>
+                                    <classifier>agente</classifier>
+                                    <destFileName>opsec-agente.jar</destFileName>
+                                </artifactItem>
+                            </artifactItems>
+                            <outputDirectory>${project.build.outputDirectory}/io/github/physanto/opsecengine/junit</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <classpathDependencyExcludes>
+                        <classpathDependencyExclude>${project.groupId}:opsec-agente</classpathDependencyExclude>
+                        <classpathDependencyExclude>${project.groupId}:opsec-clientes-vulnerable</classpathDependencyExclude>
+                    </classpathDependencyExcludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!-- Pruebas de integración (*IT): el ejemplo con la app de práctica y el agente real -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <classpathDependencyExcludes>
+                        <classpathDependencyExclude>${project.groupId}:opsec-agente</classpathDependencyExclude>
+                        <classpathDependencyExclude>${project.groupId}:opsec-clientes-vulnerable</classpathDependencyExclude>
+                    </classpathDependencyExcludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

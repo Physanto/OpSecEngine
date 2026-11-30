@@ -109,11 +109,12 @@ Ver [`demo/README.md`](demo/README.md) para la demo completa.
 | `opsec-ataques` | Biblioteca de payloads en YAML y su cargador. | 21 | P2 |
 | `opsec-informes` | Reporteros: HTML, JSON, JUnit XML y SARIF. | 21 | P3 (salidas) |
 | `opsec-cli` | Línea de comandos `opsec`. | 21 | P3 (salidas) |
+| `opsec-junit` | Extensión de JUnit: `@PruebaSwing` y una API fluida para escribir casos como pruebas JUnit. | 21 | Líder |
 | `opsec-soporte-pruebas` | Dobles de prueba compartidos y datos de ejemplo. Solo se usa en pruebas. | 21 | Líder |
 | `opsec-verificacion` | Pruebas de arquitectura (ArchUnit) y de contratos. Sin código principal. | 21 | Líder |
 | `apps-practica/clientes-vulnerable` | App Swing con fallos sembrados, para evaluar el motor y para docencia. | 11 | P3 (laboratorio) |
 
-Reglas de dependencia: `opsec-dominio` no depende de nada; `opsec-agente` solo depende de `opsec-protocolo`; oráculos, ataques e informes dependen solo del dominio; las presentaciones (como la CLI) solo hablan con el núcleo, y ningún módulo depende de una presentación. Las reglas se comprueban en cada build.
+Reglas de dependencia: `opsec-dominio` no depende de nada; `opsec-agente` solo depende de `opsec-protocolo`; oráculos, ataques e informes dependen solo del dominio; las presentaciones (la CLI y la extensión de JUnit) solo hablan con el núcleo, y ningún módulo depende de una presentación. Las reglas se comprueban en cada build.
 
 Cada módulo tiene su propio `README.md` con más detalle.
 
