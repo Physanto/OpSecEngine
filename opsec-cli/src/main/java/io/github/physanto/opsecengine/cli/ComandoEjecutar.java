@@ -54,8 +54,9 @@ import picocli.CommandLine.Spec;
  *
  * <p>Códigos de salida: 0 si todos los casos cumplen; {@value #CODIGO_ERROR} si el proyecto o una
  * suite no son válidos o no se pudo ejecutar; 2 si un argumento no es válido, por ejemplo un
- * formato que no existe; {@value #CODIGO_NO_CUMPLE} si algún caso no cumple; {@value
- * #CODIGO_NO_CONCLUYENTE} si ninguno falla pero alguno quedó no concluyente.
+ * formato que no existe; {@value #CODIGO_NO_CUMPLE} si algún caso no cumple o algún oráculo de
+ * suite tiene hallazgos; {@value #CODIGO_NO_CONCLUYENTE} si ninguno falla pero alguno quedó no
+ * concluyente.
  */
 @Command(
         name = "ejecutar",
@@ -214,11 +215,30 @@ public final class ComandoEjecutar implements Callable<Integer> {
                         + resumen.noCumplen
                         + " no cumplen, "
                         + resumen.noConcluyentes
-                        + " no concluyentes");
-        if (resumen.noCumplen > 0) {
+                        + " no concluyentes"
+                        + (resumen.hallazgosSuite == 0
+                                ? ""
+                                : ", " + resumen.hallazgosSuite + " hallazgos de suite"));
+        return codigoSalida(resumen.noCumplen, resumen.noConcluyentes, resumen.hallazgosSuite);
+    }
+
+    /**
+     * Calcula el código de salida de la ejecución.
+     *
+     * <p>Un hallazgo de un oráculo de suite (por ejemplo {@code ENUMERACION-USUARIOS} o {@code
+     * AUTORIZACION-DIFERENCIAL}) cuenta como un incumplimiento aunque cada caso, por separado,
+     * cumpla.
+     *
+     * @param noCumplen casos con veredicto {@code NO_CUMPLE}
+     * @param noConcluyentes casos con veredicto {@code NO_CONCLUYENTE}
+     * @param hallazgosSuite hallazgos de los oráculos de suite
+     * @return {@value #CODIGO_NO_CUMPLE}, {@value #CODIGO_NO_CONCLUYENTE} o 0
+     */
+    static int codigoSalida(int noCumplen, int noConcluyentes, int hallazgosSuite) {
+        if (noCumplen > 0 || hallazgosSuite > 0) {
             return CODIGO_NO_CUMPLE;
         }
-        return resumen.noConcluyentes > 0 ? CODIGO_NO_CONCLUYENTE : 0;
+        return noConcluyentes > 0 ? CODIGO_NO_CONCLUYENTE : 0;
     }
 
     /**
@@ -292,8 +312,12 @@ public final class ComandoEjecutar implements Callable<Integer> {
                 mostrar(salida, hallazgo);
             }
         }
-        for (Hallazgo hallazgo : resultado.hallazgosSuite()) {
-            mostrar(salida, hallazgo);
+        if (!resultado.hallazgosSuite().isEmpty()) {
+            resumen.hallazgosSuite += resultado.hallazgosSuite().size();
+            salida.println("  Hallazgos de la suite:");
+            for (Hallazgo hallazgo : resultado.hallazgosSuite()) {
+                mostrar(salida, hallazgo);
+            }
         }
     }
 
@@ -307,12 +331,13 @@ public final class ComandoEjecutar implements Callable<Integer> {
         salida.println("        " + hallazgo.explicacion());
     }
 
-    /** Cuenta de casos por veredicto. */
+    /** Cuenta de casos por veredicto y de hallazgos de suite. */
     private static final class Resumen {
 
         private int cumplen;
         private int noCumplen;
         private int noConcluyentes;
+        private int hallazgosSuite;
 
         void contar(EstadoVeredicto estado) {
             switch (estado) {
