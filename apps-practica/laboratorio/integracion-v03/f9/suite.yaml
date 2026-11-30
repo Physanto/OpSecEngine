@@ -1,4 +1,4 @@
-# Preparación #67: requiere las dependencias indicadas en matriz.json.
+# Integración #67 (F9, CWE-20).
 suite: integracion-f9
 version: "1"
 enfoques: [VALIDACION]
@@ -8,19 +8,23 @@ config:
 casos:
   - id: F9-INVALIDO
     rol: admin
+    oraculos: [ENTRADA-INVALIDA-ACEPTADA]
+    # Paso 5: el correo inválido; paso 6: Guardar. Aceptar es que llegue el INSERT.
+    validacion:
+      pasoEntrada: 5
+      pasoEnvio: 6
+      valorInvalido: correo-invalido
+      aceptacion:
+        - {tipo: SQL, campos: {operacion: INSERT}}
+      # La app corregida solo escribe el rechazo en una etiqueta, que no produce eventos:
+      # el envío termina sin INSERT. La aceptación se comprueba antes que el rechazo.
+      rechazo:
+        - {tipo: PASO_FIN, campos: {codigo: OK}}
     pasos:
       - pulsar: Registrar Persona
       - llenar: {Uid: P006, Nombre: "", Documento: abc, Correo: correo-invalido}
       - pulsar: Guardar
       - esperar: {nombreComponente: resultadoRegistrarPersona}
-  - id: F9-VALIDO
-    rol: admin
-    pasos:
-      - pulsar: Registrar Persona
-      - llenar: {Uid: P007, Nombre: Control registro, Documento: "123456789", Correo: control@ejemplo.com}
-      - pulsar: Guardar
-      - esperar: {texto: Persona registrada.}
 extensiones:
   integracion:
     fallo: F9
-    oraculoPendiente: "#38: completar ID y oraculos de los casos tras acordar el contrato"

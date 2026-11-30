@@ -131,15 +131,12 @@
     },
     {
       "fallo": "F9",
-      "oraculo": null,
+      "oraculo": "ENTRADA-INVALIDA-ACEPTADA",
       "ambito": "CASO",
       "casosConFallo": [
         "F9-INVALIDO"
       ],
-      "dependencias": [
-        38,
-        20
-      ],
+      "dependencias": [],
       "proyectoVulnerable": "f9/proyecto.yaml",
       "proyectoCorregido": "f9/proyecto-corregido.yaml",
       "suiteVulnerable": "f9/suite.yaml",
