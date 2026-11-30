@@ -59,6 +59,50 @@ class OraculosAutenticacionTest {
     }
 
     @Test
+    void unaSenalDeAceptacionDeclaradaConfirmaElLoginSinEventoSesion() throws Exception {
+        Traza traza = cargar("f1-credenciales-debiles.jsonl");
+        Evento original = traza.eventos().get(5);
+        Traza conVentana =
+                reemplazar(
+                        traza,
+                        5,
+                        new Evento(
+                                original.secuencia(),
+                                original.instante(),
+                                TipoEvento.VENTANA_ABIERTA,
+                                new ContextoEvento("F1", 3, null, false),
+                                Map.of("titulo", "Menú administrador")));
+        PoliticaAutenticacion base = soporte(true);
+        PoliticaAutenticacion conAceptacion =
+                new PoliticaAutenticacion(
+                        base.intentos(),
+                        base.fallosPermitidos(),
+                        base.retardoMinimoMs(),
+                        base.rechazo(),
+                        base.bloqueo(),
+                        List.of(
+                                new Senal(
+                                        TipoEvento.VENTANA_ABIERTA,
+                                        Map.of("titulo", "Menú administrador"))));
+
+        assertThat(debiles.evaluar(conVentana, contexto(traza, base))).isEmpty();
+        assertThat(debiles.evaluar(conVentana, contexto(traza, conAceptacion)))
+                .singleElement()
+                .satisfies(h -> {
+                    assertThat(h.confianza()).isEqualTo(Confianza.CONFIRMADO);
+                    assertThat(h.evidencia()).containsExactly(0L, 2L, 4L, 5L);
+                });
+        Traza contradictoria =
+                intercalar(
+                        conVentana,
+                        6,
+                        TipoEvento.DIALOGO,
+                        3,
+                        Map.of("texto", "Credenciales inválidas"));
+        assertThat(debiles.evaluar(contradictoria, contexto(traza, conAceptacion))).isEmpty();
+    }
+
+    @Test
     void detectaUnaContrasenaVaciaSoloSiEstaDeclaradaYRealmenteSeAcepta() throws Exception {
         Traza base = cargar("f1-credenciales-debiles.jsonl");
         Traza vacia =
