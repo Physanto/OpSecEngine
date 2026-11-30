@@ -224,4 +224,17 @@ class ComandoEjecutarTest {
         linea.setErr(new PrintWriter(errores, true));
         return linea.execute(argumentos);
     }
+
+    @Test
+    void losHallazgosDeSuiteCuentanComoIncumplimiento() {
+        assertThat(ComandoEjecutar.codigoSalida(0, 0, 0)).isZero();
+        assertThat(ComandoEjecutar.codigoSalida(0, 0, 1))
+                .isEqualTo(ComandoEjecutar.CODIGO_NO_CUMPLE);
+        assertThat(ComandoEjecutar.codigoSalida(0, 2, 1))
+                .isEqualTo(ComandoEjecutar.CODIGO_NO_CUMPLE);
+        assertThat(ComandoEjecutar.codigoSalida(1, 0, 0))
+                .isEqualTo(ComandoEjecutar.CODIGO_NO_CUMPLE);
+        assertThat(ComandoEjecutar.codigoSalida(0, 1, 0))
+                .isEqualTo(ComandoEjecutar.CODIGO_NO_CONCLUYENTE);
+    }
 }

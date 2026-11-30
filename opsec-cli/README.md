@@ -58,7 +58,7 @@ Solo se muestra el fin de cada paso, con su código de resultado; un reintento d
 
 Lista separada por comas (`--formato html,json`) o repetida (`-f html -f json`). Sin la opción se genera `json`. Los nombres no distinguen mayúsculas y se ignoran los repetidos. Cada formato debe tener un reportero registrado (el núcleo los descubre con `ServiceLoader`): hoy `json` (`resultado.json`); `html` (`informe.html`) llegará con el reportero de `opsec-informes`. Se validan antes de lanzar la app: si alguno no existe, el comando termina con código 2 y muestra los formatos disponibles.
 
-Códigos de salida: 0 si todo salió bien (en `ejecutar`, si todos los casos cumplen), 1 si hay errores en los archivos o no se pudo ejecutar, 2 si los argumentos no son válidos (por ejemplo, un formato que no existe), 3 si algún caso no cumple y 4 si ninguno falla pero alguno quedó no concluyente. Los códigos 3 y 4 permiten usar `opsec ejecutar` en una CI.
+Códigos de salida: 0 si todo salió bien (en `ejecutar`, si todos los casos cumplen), 1 si hay errores en los archivos o no se pudo ejecutar, 2 si los argumentos no son válidos (por ejemplo, un formato que no existe), 3 si algún caso no cumple o algún oráculo de suite (como `ENUMERACION-USUARIOS` o `AUTORIZACION-DIFERENCIAL`) tiene hallazgos, y 4 si ninguno falla pero alguno quedó no concluyente. Los códigos 3 y 4 permiten usar `opsec ejecutar` en una CI.
 
 ## Pendiente para el dueño del módulo (P3, salidas)
 
