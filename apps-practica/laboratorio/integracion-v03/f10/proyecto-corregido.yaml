@@ -14,5 +14,7 @@ login:
     - pulsar: Iniciar Sesion
 sensibles:
   sql: [UPDATE]
+# La política nombra la acción que hace el UPDATE sensible, no la ventana: la app
+# corregida comparte el formulario y solo rechaza el guardado.
 politica:
-  Modificar Persona: [admin]
+  Guardar: [admin]
