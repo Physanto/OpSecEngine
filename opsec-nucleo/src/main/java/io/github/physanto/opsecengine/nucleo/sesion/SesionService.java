@@ -4,8 +4,10 @@ import io.github.physanto.opsecengine.dominio.configuracion.Proyecto;
 import io.github.physanto.opsecengine.protocolo.dto.HolaDto;
 import java.io.Closeable;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -27,8 +29,8 @@ import java.util.logging.Logger;
  * }
  * }</pre>
  *
- * <p>Maneja una sesión a la vez; sus métodos están sincronizados. Las sesiones en paralelo llegan
- * en la v0.3, con una instancia por sesión.
+ * <p>Maneja una sesión a la vez; sus métodos están sincronizados. Para tener varias sesiones en
+ * paralelo se usa una instancia por sesión; {@link #derivar()} crea otra con el mismo arranque.
  */
 public final class SesionService implements AutoCloseable {
 
@@ -72,6 +74,26 @@ public final class SesionService implements AutoCloseable {
     }
 
     /**
+     * Crea otro servicio independiente con el mismo arranque y las mismas esperas, sin sesión
+     * abierta. Sirve para tener una sesión por hilo cuando se ejecutan casos en paralelo; el
+     * servicio original no cambia.
+     *
+     * @return un servicio nuevo, que el llamador debe cerrar
+     */
+    public SesionService derivar() {
+        return new SesionService(arranque, esperaHola, tiempoMaximoRespuesta);
+    }
+
+    /**
+     * Devuelve la carpeta de resultados del arranque, donde se guardan las capturas.
+     *
+     * @return la carpeta, o vacío si el arranque no tiene una
+     */
+    public Optional<Path> carpetaResultados() {
+        return arranque.carpetaResultados();
+    }
+
+    /**
      * Arranca la aplicación del proyecto y espera el saludo de su agente.
      *
      * @param proyecto proyecto con la aplicación; no puede ser null
@@ -81,6 +103,20 @@ public final class SesionService implements AutoCloseable {
      * @throws NullPointerException si {@code proyecto} es null
      */
     public synchronized ClienteAgente abrir(Proyecto proyecto) throws IOException {
+        return abrir(proyecto, false);
+    }
+
+    /**
+     * Abre una sesión con el modo oculto solicitado para las ventanas de la aplicación.
+     *
+     * @param proyecto proyecto con la aplicación; no puede ser null
+     * @param oculto si se deben ocultar las ventanas y evitar el foco
+     * @return cliente conectado después del saludo
+     * @throws IOException si falla el arranque o no llega el saludo
+     * @throws IllegalStateException si ya existe una sesión abierta
+     * @throws NullPointerException si proyecto es null
+     */
+    public synchronized ClienteAgente abrir(Proyecto proyecto, boolean oculto) throws IOException {
         Objects.requireNonNull(proyecto, "El proyecto no puede ser null");
         if (cliente != null) {
             throw new IllegalStateException(
@@ -89,7 +125,7 @@ public final class SesionService implements AutoCloseable {
         ClienteAgente nuevo = new ClienteAgente(tiempoMaximoRespuesta);
         Closeable nuevaDetencion = null;
         try {
-            nuevaDetencion = arranque.arrancar(proyecto, nuevo.puerto(), nuevo.token());
+            nuevaDetencion = arranque.arrancar(proyecto, nuevo.puerto(), nuevo.token(), oculto);
             saludo = nuevo.esperarHola(esperaHola);
         } catch (IOException | RuntimeException e) {
             nuevo.close();

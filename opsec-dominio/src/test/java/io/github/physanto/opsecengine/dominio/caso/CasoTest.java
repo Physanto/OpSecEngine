@@ -3,6 +3,7 @@ package io.github.physanto.opsecengine.dominio.caso;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.physanto.opsecengine.dominio.resultado.EstadoVeredicto;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,43 @@ class CasoTest {
         assertThat(caso.ataques()).isEmpty();
         assertThat(caso.oraculos()).isEmpty();
         assertThat(caso.extensiones()).isEmpty();
+    }
+
+    @Test
+    void siInalcanzablePorDefectoNoConcluyeYNoAdmiteNoCumple() {
+        assertThat(new Caso("F2", null, null, null, null, null, null).siInalcanzable())
+                .isEqualTo(EstadoVeredicto.NO_CONCLUYENTE);
+        Caso bloqueo =
+                new Caso(
+                        "F2",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        EstadoVeredicto.CUMPLE);
+        assertThat(bloqueo.siInalcanzable()).isEqualTo(EstadoVeredicto.CUMPLE);
+        assertThatThrownBy(() ->
+                        new Caso(
+                                "F2",
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                EstadoVeredicto.NO_CUMPLE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("siInalcanzable");
     }
 
     @Test
@@ -86,5 +124,31 @@ class CasoTest {
 
     private static Caso caso(String canario) {
         return new Caso("C13", null, null, null, null, null, canario, null, null, null);
+    }
+
+    @Test
+    void losFallosSonOpcionalesInmutablesYNoAdmitenTextoEnBlanco() {
+        Caso sin = new Caso("A", null, null, null, null, null, null);
+        List<String> origen =
+                new ArrayList<>(List.of("SQL_CONEXION:java.sql.SQLException:sin red"));
+        Caso con = new Caso("B", null, null, null, null, null, null, null, null, null, origen);
+        origen.clear();
+
+        assertThat(sin.fallos()).isEmpty();
+        assertThat(con.fallos()).containsExactly("SQL_CONEXION:java.sql.SQLException:sin red");
+        assertThatThrownBy(() ->
+                        new Caso(
+                                "C",
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                List.of(" ")))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

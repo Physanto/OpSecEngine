@@ -1,6 +1,6 @@
 # Contratos de OpSecEngine
 
-Esta carpeta guarda los contratos que comparten todos los módulos y quienes escriben proyectos, suites, payloads o reglas: los formatos de archivo, los catálogos de identificadores y los ejemplos. Junto con `opsec-dominio`, `opsec-protocolo` y el paquete `api` de `opsec-agente`, forman los contratos, hoy en la versión 1.2.
+Esta carpeta guarda los contratos que comparten todos los módulos y quienes escriben proyectos, suites, payloads o reglas: los formatos de archivo, los catálogos de identificadores y los ejemplos. Junto con `opsec-dominio`, `opsec-protocolo` y el paquete `api` de `opsec-agente`, forman los contratos, hoy en la versión 1.8.
 
 Todo lo que hay aquí es un contrato: se usa tal como está y los cambios se piden con una solicitud de cambio de contrato (ver más abajo). El módulo `opsec-verificacion` valida en cada build que los ejemplos cumplan sus esquemas y que los catálogos coincidan con el código.
 
@@ -53,6 +53,22 @@ Variables que el motor reemplaza en los valores:
 | `{payload}` | Cada payload de la lista `ataques` del caso; el caso se ejecuta una vez por payload. |
 | `{canario}` | Marca única que genera el motor para rastrear un payload hasta SQL, Firestore o la consola. |
 
+#### Acción bloqueada como corrección (v1.8)
+
+Por defecto, si un paso del caso no se puede alcanzar, el caso queda `NO_CONCLUYENTE`: puede ser un localizador roto. Hay tres formas de no alcanzar un paso: el agente responde `NO_ENCONTRADO` o `NO_ALCANZABLE`, o un `esperar` agota el plazo. Cuando la corrección de un fallo consiste justamente en bloquear la acción, el caso lo declara con `siInalcanzable: CUMPLE`. Así, la versión corregida de la app, que ya no muestra el botón o la ventana, da `CUMPLE`. Por ejemplo, el menú de administrador sin sesión deja de abrirse:
+
+```yaml
+- id: F2-CASO
+  oraculos: [SIN-SESION]
+  siInalcanzable: CUMPLE
+  pasos:
+    - pulsar: Avanzar
+    - pulsar: Local
+    - pulsar: Eliminar Persona
+```
+
+Los hallazgos de los oráculos siguen mandando: si la traza muestra el fallo, el caso no cumple. Los pasos del login y las respuestas `ERROR` siguen dando `NO_CONCLUYENTE`. Solo admite `CUMPLE` y `NO_CONCLUYENTE`.
+
 #### Canario, políticas y comparación de login (v1.2)
 
 Algunos oráculos necesitan saber qué espera quien escribe la suite; sin esos datos se abstienen. Los números de paso empiezan en 1 y cuentan cada campo de un `llenar` como un paso (el mismo número que lleva `contexto.numeroPaso` en la traza). El motor comprueba que cada número apunte a un paso con la acción correcta.
@@ -102,6 +118,14 @@ Un proyecto de pruebas completo de la app de clientes original, con la misma est
 
 Un ejemplo JSON por tipo de mensaje del protocolo motor ↔ agente. Ver `protocolo/README.md`.
 
+## Evaluación por evento, caso y suite (v1.3)
+
+Las interfaces `ProveedorEvaluacion`, `Evaluador` y `EvaluacionCaso`, en dominio,
+permiten descubrir un proveedor de evaluación con `ServiceLoader` sin que el núcleo
+dependa de clases concretas de oráculos. El proveedor y su integración
+en el núcleo se detallan en [EVALUACION.md](EVALUACION.md). El proveedor y la conexión a los
+eventos de ejecución ya están implementados.
+
 ## Versiones
 
 | Versión | Etiqueta | Cambios |
@@ -109,6 +133,11 @@ Un ejemplo JSON por tipo de mensaje del protocolo motor ↔ agente. Ver `protoco
 | 1 | `contratos-v1` | Versión inicial. |
 | 1.1 | `contratos-v1.1` | Aditivo: campo opcional `app.java` en `proyecto.yaml` (carpeta del JDK o JRE con que se lanza la app) y componente `javaApp` del record `Proyecto`, que conserva el constructor de la v1. |
 | 1.2 | `contratos-v1.2` | Aditivo (#38, #42, #43, #44, #47): secciones opcionales `canario`, `validacion` y `autenticacion` del caso y `enumeracionUsuarios` de la suite, con sus records (`Senal`, `PoliticaValidacion`, `IntentoLogin`, `PoliticaAutenticacion`, `ComparacionLogin`); `Caso` y `Suite` conservan los constructores anteriores. Método por defecto `Oraculo.evaluarResultado`, que permite responder `NO_CONCLUYENTE`. Oráculo `ENTRADA-INVALIDA-ACEPTADA` y `CWE-20`; ids reservados de calidad de la interfaz (`RESPUESTA-LENTA`, `VENTANA-NO-LIBERADA`, `CONTROL-SIN-ETIQUETA`, `ORDEN-TABULACION`, `ACCION-TECLADO-NO-ALCANZADA`, `RESULTADO-ROBUSTEZ-INCORRECTO`); campo opcional `liberada` en `VENTANA_CERRADA`. |
+| 1.3 | `contratos-v1.3` | Aditivo (#23): interfaces `ProveedorEvaluacion`, `Evaluador` y `EvaluacionCaso` para descubrimiento del evaluador, reglas YAML opcionales y evaluación por evento, caso y suite. Se conservan los contratos anteriores. |
+| 1.5 | `contratos-v1.5` | Aditivo (#15): campo opcional `sensible` en los eventos `SQL` y `FIRESTORE`; el agente responde `CONFIG_GANCHOS` con un `RESULTADO_PASO` `OK` y la misma correlación. |
+| 1.6 | `contratos-v1.6` | Aditivo (#16): sección opcional `fallos` del caso (campo `fallos` del record `Caso`, que conserva el constructor anterior) y formato de `fallosInyectados` en `CONFIG_GANCHOS`; evento `ESTADO` con `fallo`. |
+| 1.7 | `contratos-v1.7` | Aditivo (#17): mensaje `MODO_INTERACCION` (motor → agente, cuerpo `ModoInteraccionDto`) y eventos `COMPONENTE_INSPECCIONADO` y `ACCION_GRABADA` (valores nuevos de `TipoEvento`), para el inspector y la grabadora del agente. |
+| 1.8 | `contratos-v1.8` | Aditivo (#67): campo opcional `siInalcanzable` del caso (`CUMPLE` o `NO_CONCLUYENTE`, por defecto `NO_CONCLUYENTE`; componente `siInalcanzable` del record `Caso`, que conserva el constructor anterior). Con `CUMPLE`, un paso que no se puede alcanzar sin hallazgos de los oráculos da `CUMPLE`: la acción bloqueada es la corrección esperada. |
 
 ## Cambiar un contrato
 

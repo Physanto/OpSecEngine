@@ -33,6 +33,7 @@ public class ReglasDependenciaTest {
     private static final String ATAQUES = PROYECTO + ".ataques..";
     private static final String INFORMES = PROYECTO + ".informes..";
     private static final String CLI = PROYECTO + ".cli..";
+    private static final String JUNIT = PROYECTO + ".junit..";
 
     /** El dominio no depende de ningún otro paquete del proyecto. */
     @ArchTest
@@ -88,6 +89,39 @@ public class ReglasDependenciaTest {
                     .resideInAPackage(CLI)
                     .allowEmptyShould(true)
                     .because("la CLI es una presentación y ningún módulo puede depender de ella");
+
+    /** Ningún módulo depende de la extensión de JUnit. */
+    @ArchTest
+    public static final ArchRule NADIE_DEPENDE_DE_JUNIT =
+            noClasses()
+                    .that()
+                    .resideOutsideOfPackage(JUNIT)
+                    .should()
+                    .dependOnClassesThat()
+                    .resideInAPackage(JUNIT)
+                    .allowEmptyShould(true)
+                    .because(
+                            "la extensión de JUnit es una presentación y ningún módulo puede"
+                                    + " depender de ella");
+
+    /**
+     * Las presentaciones no usan el agente ni las extensiones directamente. El protocolo queda
+     * permitido porque la API del núcleo todavía expone algunos de sus tipos ({@code HolaDto},
+     * {@code CodigoResultado}).
+     */
+    @ArchTest
+    public static final ArchRule PRESENTACIONES_SOLO_USAN_EL_NUCLEO =
+            noClasses()
+                    .that()
+                    .resideInAnyPackage(CLI, JUNIT)
+                    .should()
+                    .dependOnClassesThat()
+                    .resideInAnyPackage(AGENTE, ORACULOS, ATAQUES, INFORMES)
+                    .allowEmptyShould(true)
+                    .because(
+                            "las presentaciones solo hablan con los servicios del núcleo; el"
+                                    + " agente corre en otra JVM y las extensiones se descubren con"
+                                    + " ServiceLoader");
 
     /** Solo el agente usa ByteBuddy. */
     @ArchTest

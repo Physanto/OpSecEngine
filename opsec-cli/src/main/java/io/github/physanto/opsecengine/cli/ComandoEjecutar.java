@@ -7,6 +7,7 @@ import io.github.physanto.opsecengine.dominio.resultado.Hallazgo;
 import io.github.physanto.opsecengine.dominio.resultado.ResultadoCaso;
 import io.github.physanto.opsecengine.dominio.resultado.ResultadoSuite;
 import io.github.physanto.opsecengine.nucleo.ejecucion.EjecucionService;
+import io.github.physanto.opsecengine.nucleo.ejecucion.ObservadorProgreso;
 import io.github.physanto.opsecengine.nucleo.evaluacion.EvaluacionService;
 import io.github.physanto.opsecengine.nucleo.extensiones.RegistroExtensiones;
 import io.github.physanto.opsecengine.nucleo.informe.InformeService;
@@ -42,15 +43,20 @@ import picocli.CommandLine.Spec;
  * EjecucionService}, lanzando la aplicación con el agente que trae la CLI, y su resultado se
  * escribe con los reporteros de los formatos pedidos con {@code --formato} (por defecto {@value
  * #FORMATO_POR_DEFECTO}) en {@code <resultados>/<suite>/}. Por defecto {@code <resultados>} es
- * {@code resultados/<AAAA-MM-DD_HHmmss>} junto al proyecto. En la consola se muestra el veredicto
- * de cada caso y sus hallazgos.
+ * {@code resultados/<AAAA-MM-DD_HHmmss>} junto al proyecto. En la salida estándar se muestra el
+ * veredicto de cada caso y sus hallazgos.
+ *
+ * <p>Mientras se ejecuta, el avance de suites, casos y pasos se muestra en la salida de error con
+ * {@link ProgresoConsola}, para que la salida estándar solo tenga resultados. {@code
+ * --sin-progreso} lo desactiva.
  *
  * <p>Los formatos se validan contra los reporteros registrados antes de lanzar la aplicación.
  *
  * <p>Códigos de salida: 0 si todos los casos cumplen; {@value #CODIGO_ERROR} si el proyecto o una
  * suite no son válidos o no se pudo ejecutar; 2 si un argumento no es válido, por ejemplo un
- * formato que no existe; {@value #CODIGO_NO_CUMPLE} si algún caso no cumple; {@value
- * #CODIGO_NO_CONCLUYENTE} si ninguno falla pero alguno quedó no concluyente.
+ * formato que no existe; {@value #CODIGO_NO_CUMPLE} si algún caso no cumple o algún oráculo de
+ * suite tiene hallazgos; {@value #CODIGO_NO_CONCLUYENTE} si ninguno falla pero alguno quedó no
+ * concluyente.
  */
 @Command(
         name = "ejecutar",
@@ -113,6 +119,13 @@ public final class ComandoEjecutar implements Callable<Integer> {
             paramLabel = "<jar>",
             description = "Jar del agente a usar en lugar del que trae la CLI.")
     private Path agente;
+
+    @Option(
+            names = "--sin-progreso",
+            description =
+                    "No muestra el avance de suites, casos y pasos (por defecto se muestra en la"
+                            + " salida de error).")
+    private boolean sinProgreso;
 
     /** Crea el comando; lo usa picocli. */
     public ComandoEjecutar() {}
@@ -177,13 +190,18 @@ public final class ComandoEjecutar implements Callable<Integer> {
                                 .resolve("resultados")
                                 .resolve(LocalDateTime.now().format(FECHA));
         Resumen resumen = new Resumen();
+        ObservadorProgreso progreso = observadorProgreso(spec.commandLine().getErr());
         for (Suite suite : cargadas) {
             Path carpetaSuite = carpetaResultados.resolve(suite.nombre());
             ResultadoSuite resultado;
             try (SesionService sesiones =
                     new SesionService(new LanzadorProceso(jarAgente, carpetaSuite))) {
                 resultado =
-                        new EjecucionService(proyecto, sesiones, new EvaluacionService(registro))
+                        new EjecucionService(
+                                        proyecto,
+                                        sesiones,
+                                        new EvaluacionService(registro),
+                                        progreso)
                                 .ejecutar(suite);
             }
             new InformeService(registro).generar(resultado, carpetaSuite, formatosPedidos);
@@ -197,11 +215,41 @@ public final class ComandoEjecutar implements Callable<Integer> {
                         + resumen.noCumplen
                         + " no cumplen, "
                         + resumen.noConcluyentes
-                        + " no concluyentes");
-        if (resumen.noCumplen > 0) {
+                        + " no concluyentes"
+                        + (resumen.hallazgosSuite == 0
+                                ? ""
+                                : ", " + resumen.hallazgosSuite + " hallazgos de suite"));
+        return codigoSalida(resumen.noCumplen, resumen.noConcluyentes, resumen.hallazgosSuite);
+    }
+
+    /**
+     * Calcula el código de salida de la ejecución.
+     *
+     * <p>Un hallazgo de un oráculo de suite (por ejemplo {@code ENUMERACION-USUARIOS} o {@code
+     * AUTORIZACION-DIFERENCIAL}) cuenta como un incumplimiento aunque cada caso, por separado,
+     * cumpla.
+     *
+     * @param noCumplen casos con veredicto {@code NO_CUMPLE}
+     * @param noConcluyentes casos con veredicto {@code NO_CONCLUYENTE}
+     * @param hallazgosSuite hallazgos de los oráculos de suite
+     * @return {@value #CODIGO_NO_CUMPLE}, {@value #CODIGO_NO_CONCLUYENTE} o 0
+     */
+    static int codigoSalida(int noCumplen, int noConcluyentes, int hallazgosSuite) {
+        if (noCumplen > 0 || hallazgosSuite > 0) {
             return CODIGO_NO_CUMPLE;
         }
-        return resumen.noConcluyentes > 0 ? CODIGO_NO_CONCLUYENTE : 0;
+        return noConcluyentes > 0 ? CODIGO_NO_CONCLUYENTE : 0;
+    }
+
+    /**
+     * Devuelve el observador que muestra el avance, según {@code --sin-progreso}.
+     *
+     * @param errores salida de error del comando, donde se escribe el avance; no puede ser null
+     * @return {@link ObservadorProgreso#VACIO} con {@code --sin-progreso}; si no, un observador que
+     *     escribe en {@code errores}
+     */
+    ObservadorProgreso observadorProgreso(PrintWriter errores) {
+        return sinProgreso ? ObservadorProgreso.VACIO : new ProgresoConsola(errores);
     }
 
     /**
@@ -264,8 +312,12 @@ public final class ComandoEjecutar implements Callable<Integer> {
                 mostrar(salida, hallazgo);
             }
         }
-        for (Hallazgo hallazgo : resultado.hallazgosSuite()) {
-            mostrar(salida, hallazgo);
+        if (!resultado.hallazgosSuite().isEmpty()) {
+            resumen.hallazgosSuite += resultado.hallazgosSuite().size();
+            salida.println("  Hallazgos de la suite:");
+            for (Hallazgo hallazgo : resultado.hallazgosSuite()) {
+                mostrar(salida, hallazgo);
+            }
         }
     }
 
@@ -279,12 +331,13 @@ public final class ComandoEjecutar implements Callable<Integer> {
         salida.println("        " + hallazgo.explicacion());
     }
 
-    /** Cuenta de casos por veredicto. */
+    /** Cuenta de casos por veredicto y de hallazgos de suite. */
     private static final class Resumen {
 
         private int cumplen;
         private int noCumplen;
         private int noConcluyentes;
+        private int hallazgosSuite;
 
         void contar(EstadoVeredicto estado) {
             switch (estado) {

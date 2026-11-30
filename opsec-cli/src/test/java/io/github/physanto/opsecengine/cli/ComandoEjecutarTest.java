@@ -3,6 +3,8 @@ package io.github.physanto.opsecengine.cli;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.physanto.opsecengine.nucleo.ejecucion.ObservadorProgreso;
+import io.github.physanto.opsecengine.nucleo.ejecucion.ProgresoEjecucion;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -97,6 +99,45 @@ class ComandoEjecutarTest {
     }
 
     @Test
+    void laAyudaDeEjecutarDescribeLaOpcionSinProgreso() {
+        String ayuda =
+                ComandoOpsec.linea()
+                        .getSubcommands()
+                        .get("ejecutar")
+                        .getUsageMessage(CommandLine.Help.Ansi.OFF);
+
+        assertThat(ayuda).contains("--sin-progreso").contains("salida de error");
+    }
+
+    @Test
+    void porDefectoElAvanceSeMuestraEnLaSalidaDeError() {
+        ComandoEjecutar comando = analizar("ejecutar", "proyecto.yaml");
+        StringWriter destino = new StringWriter();
+
+        ObservadorProgreso observador = comando.observadorProgreso(new PrintWriter(destino));
+        observador.actualizar(
+                new ProgresoEjecucion(
+                        ProgresoEjecucion.Tipo.SUITE_INICIO, "login", 1, null, 0, 0, false, null));
+
+        assertThat(observador).isInstanceOf(ProgresoConsola.class);
+        assertThat(destino.toString()).contains("Ejecutando la suite login (1 caso)");
+    }
+
+    @Test
+    void conSinProgresoNoSeMuestraElAvance() {
+        ComandoEjecutar comando = analizar("ejecutar", "proyecto.yaml", "--sin-progreso");
+
+        assertThat(comando.observadorProgreso(new PrintWriter(new StringWriter())))
+                .isSameAs(ObservadorProgreso.VACIO);
+    }
+
+    /** Analiza los argumentos sin ejecutar el comando y devuelve el subcomando ya configurado. */
+    private static ComandoEjecutar analizar(String... argumentos) {
+        CommandLine.ParseResult resultado = ComandoOpsec.linea().parseArgs(argumentos);
+        return (ComandoEjecutar) resultado.subcommand().commandSpec().userObject();
+    }
+
+    @Test
     void unFormatoDesconocidoTerminaConCodigoDeArgumentoInvalido() {
         int codigo = ejecutar("ejecutar", carpeta.resolve("proyecto.yaml").toString(), "-f", "pdf");
 
@@ -182,5 +223,18 @@ class ComandoEjecutarTest {
         linea.setOut(new PrintWriter(salida, true));
         linea.setErr(new PrintWriter(errores, true));
         return linea.execute(argumentos);
+    }
+
+    @Test
+    void losHallazgosDeSuiteCuentanComoIncumplimiento() {
+        assertThat(ComandoEjecutar.codigoSalida(0, 0, 0)).isZero();
+        assertThat(ComandoEjecutar.codigoSalida(0, 0, 1))
+                .isEqualTo(ComandoEjecutar.CODIGO_NO_CUMPLE);
+        assertThat(ComandoEjecutar.codigoSalida(0, 2, 1))
+                .isEqualTo(ComandoEjecutar.CODIGO_NO_CUMPLE);
+        assertThat(ComandoEjecutar.codigoSalida(1, 0, 0))
+                .isEqualTo(ComandoEjecutar.CODIGO_NO_CUMPLE);
+        assertThat(ComandoEjecutar.codigoSalida(0, 1, 0))
+                .isEqualTo(ComandoEjecutar.CODIGO_NO_CONCLUYENTE);
     }
 }
