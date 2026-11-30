@@ -170,10 +170,7 @@ public final class OraculoAutorizacionDiferencial implements Oraculo {
                                 && !evento.texto("error").map(String::isBlank).orElse(false))) {
                     continue;
                 }
-                String objetivo = accion.texto("objetivo").orElse("");
-                if (objetivo.startsWith("texto=")) {
-                    operacion = objetivo.substring("texto=".length());
-                }
+                operacion = textoDelObjetivo(accion.texto("objetivo").orElse(""));
                 confirmada =
                         evento.tipo() == TipoEvento.SQL
                                 && evento.numero("filasAfectadas")
@@ -213,4 +210,18 @@ public final class OraculoAutorizacionDiferencial implements Oraculo {
             List<Long> evidencia) {}
 
     private record OperacionRol(String operacion, String rol) {}
+
+    /**
+     * Devuelve el valor del criterio {@code texto} de un objetivo descrito como en {@code
+     * PASO_INICIO} ({@code etiqueta=Guardar, texto=Guardar}), o vacío si no tiene ese criterio. La
+     * forma simple de las suites produce los dos criterios, etiqueta y texto.
+     */
+    static String textoDelObjetivo(String objetivo) {
+        for (String criterio : objetivo.split(", ")) {
+            if (criterio.startsWith("texto=")) {
+                return criterio.substring("texto=".length());
+            }
+        }
+        return "";
+    }
 }
