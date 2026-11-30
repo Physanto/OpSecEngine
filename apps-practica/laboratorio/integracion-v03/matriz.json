@@ -8,10 +8,7 @@
       "casosConFallo": [
         "F1-CASO"
       ],
-      "dependencias": [
-        44,
-        3
-      ],
+      "dependencias": [],
       "proyectoVulnerable": "f1/proyecto.yaml",
       "proyectoCorregido": "f1/proyecto-corregido.yaml",
       "suiteVulnerable": "f1/suite.yaml",
