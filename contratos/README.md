@@ -1,6 +1,6 @@
 # Contratos de OpSecEngine
 
-Esta carpeta guarda los contratos que comparten todos los módulos y quienes escriben proyectos, suites, payloads o reglas: los formatos de archivo, los catálogos de identificadores y los ejemplos. Junto con `opsec-dominio`, `opsec-protocolo` y el paquete `api` de `opsec-agente`, forman los contratos, hoy en la versión 1.8.
+Esta carpeta guarda los contratos que comparten todos los módulos y quienes escriben proyectos, suites, payloads o reglas: los formatos de archivo, los catálogos de identificadores y los ejemplos. Junto con `opsec-dominio`, `opsec-protocolo` y el paquete `api` de `opsec-agente`, forman los contratos, hoy en la versión 1.9.
 
 Todo lo que hay aquí es un contrato: se usa tal como está y los cambios se piden con una solicitud de cambio de contrato (ver más abajo). El módulo `opsec-verificacion` valida en cada build que los ejemplos cumplan sus esquemas y que los catálogos coincidan con el código.
 
@@ -77,7 +77,7 @@ Algunos oráculos necesitan saber qué espera quien escribe la suite; sin esos d
 |---|---|---|---|
 | `canario` | caso | `SQLI-CANARIO`, `FIRESTORE-RUTA-CANARIO`, `CONTRASENA-EN-CONSOLA` | La marca exacta que el caso escribe (al menos 4 caracteres, sin espacios ni llaves). Si el caso usa `{canario}`, el motor la genera y la guarda aquí. |
 | `validacion` | caso | `ENTRADA-INVALIDA-ACEPTADA` | El paso `llenar` con el valor inválido, el paso `pulsar` que lo envía y las señales de aceptación y de rechazo. |
-| `autenticacion` | caso | `CREDENCIALES-DEBILES`, `SIN-BLOQUEO` | Los intentos de login (pasos de usuario, contraseña y envío, valores y si la contraseña es débil), los fallos permitidos, el retardo mínimo y las señales de rechazo y de bloqueo. |
+| `autenticacion` | caso | `CREDENCIALES-DEBILES`, `SIN-BLOQUEO` | Los intentos de login (pasos de usuario, contraseña y envío, valores y si la contraseña es débil), los fallos permitidos, el retardo mínimo, las señales de rechazo y de bloqueo y, opcionalmente, las de aceptación (v1.9). |
 | `enumeracionUsuarios` | suite | `ENUMERACION-USUARIOS` | Los dos casos que se comparan (usuario inexistente y contraseña incorrecta) y el paso `pulsar` de cada envío. |
 
 Una **señal** es un evento de la traza con ciertos valores en sus datos, sin depender de los textos de la app:
@@ -90,6 +90,22 @@ aceptacion:
 ```
 
 Un login aceptado se reconoce por un evento `SESION` con `activa: true`, no por un paso que termina en `OK`. La suite `ejemplos/suites/login.yaml` usa las cuatro secciones.
+
+El motor emite `SESION` solo cuando inicia sesión con un rol del proyecto (`rol:` en el caso). Si el propio caso escribe las credenciales, `autenticacion` declara desde la v1.9 sus señales de `aceptacion`, por ejemplo la ventana que la app abre tras un login correcto. Deben ser distintas de las de rechazo y bloqueo:
+
+```yaml
+autenticacion:
+  intentos:
+    - {pasoUsuario: 3, pasoContrasena: 4, pasoEnvio: 5, usuario: soporte, contrasena: soporte123, debil: true}
+  fallosPermitidos: 3
+  retardoMinimoMs: 1000
+  rechazo:
+    - {tipo: DIALOGO, campos: {tipoMensaje: ERROR}}
+  bloqueo:
+    - {tipo: DIALOGO, campos: {tipoMensaje: ADVERTENCIA}}
+  aceptacion:
+    - {tipo: VENTANA_ABIERTA, campos: {titulo: Menú administrador}}
+```
 
 ### `catalogos/`
 
@@ -138,6 +154,7 @@ eventos de ejecución ya están implementados.
 | 1.6 | `contratos-v1.6` | Aditivo (#16): sección opcional `fallos` del caso (campo `fallos` del record `Caso`, que conserva el constructor anterior) y formato de `fallosInyectados` en `CONFIG_GANCHOS`; evento `ESTADO` con `fallo`. |
 | 1.7 | `contratos-v1.7` | Aditivo (#17): mensaje `MODO_INTERACCION` (motor → agente, cuerpo `ModoInteraccionDto`) y eventos `COMPONENTE_INSPECCIONADO` y `ACCION_GRABADA` (valores nuevos de `TipoEvento`), para el inspector y la grabadora del agente. |
 | 1.8 | `contratos-v1.8` | Aditivo (#67): campo opcional `siInalcanzable` del caso (`CUMPLE` o `NO_CONCLUYENTE`, por defecto `NO_CONCLUYENTE`; componente `siInalcanzable` del record `Caso`, que conserva el constructor anterior). Con `CUMPLE`, un paso que no se puede alcanzar sin hallazgos de los oráculos da `CUMPLE`: la acción bloqueada es la corrección esperada. |
+| 1.9 | `contratos-v1.9` | Aditivo (#67): lista opcional `aceptacion` de la política `autenticacion` (componente `aceptacion` del record `PoliticaAutenticacion`, que conserva el constructor anterior). Sus señales cuentan como login aceptado, además de `SESION` con `activa: true`, para los casos que inician sesión por su cuenta. |
 
 ## Cambiar un contrato
 

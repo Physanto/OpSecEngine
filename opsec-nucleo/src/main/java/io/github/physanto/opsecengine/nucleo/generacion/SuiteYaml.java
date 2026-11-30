@@ -303,6 +303,9 @@ public final class SuiteYaml {
         m.put("retardoMinimoMs", a.retardoMinimoMs());
         m.put("rechazo", senales(a.rechazo()));
         m.put("bloqueo", senales(a.bloqueo()));
+        if (!a.aceptacion().isEmpty()) {
+            m.put("aceptacion", senales(a.aceptacion()));
+        }
         return m;
     }
 

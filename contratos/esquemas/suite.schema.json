@@ -363,7 +363,7 @@
       }
     },
     "autenticacion": {
-      "description": "Política de autenticación del caso para los oráculos CREDENCIALES-DEBILES (CWE-521) y SIN-BLOQUEO (CWE-307). Un login aceptado se reconoce por un evento SESION con activa=true. Desde contratos v1.2.",
+      "description": "Política de autenticación del caso para los oráculos CREDENCIALES-DEBILES (CWE-521) y SIN-BLOQUEO (CWE-307). Un login aceptado se reconoce por un evento SESION con activa=true o, desde contratos v1.9, por una de las señales de aceptacion. Desde contratos v1.2.",
       "type": "object",
       "required": ["intentos", "fallosPermitidos", "retardoMinimoMs", "rechazo", "bloqueo"],
       "additionalProperties": false,
@@ -387,6 +387,10 @@
         "rechazo": { "description": "Señales de credenciales rechazadas.", "$ref": "#/$defs/senales" },
         "bloqueo": {
           "description": "Señales de cuenta bloqueada; distintas de las de rechazo.",
+          "$ref": "#/$defs/senales"
+        },
+        "aceptacion": {
+          "description": "Señales de credenciales aceptadas, además de SESION con activa=true; distintas de las de rechazo y bloqueo. Sirven cuando el propio caso inicia sesión, porque el motor solo emite SESION tras el login de un rol. Desde contratos v1.9.",
           "$ref": "#/$defs/senales"
         }
       }

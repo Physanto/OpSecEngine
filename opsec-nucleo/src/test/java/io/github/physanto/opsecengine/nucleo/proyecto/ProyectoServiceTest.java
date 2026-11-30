@@ -444,6 +444,42 @@ class ProyectoServiceTest {
                 .isEqualTo("/casos/0/siInalcanzable");
     }
 
+    @Test
+    void lasSenalesDeAceptacionDelLoginSeLeenYSeEscriben() throws Exception {
+        Proyecto proyecto = proyectoMinimo();
+        Path archivo =
+                escribir(
+                        "suite.yaml",
+                        """
+                        suite: soporte
+                        casos:
+                          - id: F1
+                            autenticacion:
+                              intentos:
+                                - {pasoUsuario: 1, pasoContrasena: 2, pasoEnvio: 3, usuario: soporte, contrasena: soporte123, debil: true}
+                              fallosPermitidos: 3
+                              retardoMinimoMs: 1000
+                              rechazo:
+                                - {tipo: DIALOGO, campos: {tipoMensaje: ERROR}}
+                              bloqueo:
+                                - {tipo: DIALOGO, campos: {tipoMensaje: ADVERTENCIA}}
+                              aceptacion:
+                                - {tipo: VENTANA_ABIERTA, campos: {titulo: Menú}}
+                            pasos:
+                              - llenar: {Usuario: soporte, Contraseña: soporte123}
+                              - pulsar: Iniciar Sesion
+                        """);
+
+        Suite suite = servicio.cargarSuite(archivo, proyecto);
+
+        assertThat(suite.casos().getFirst().autenticacion().aceptacion())
+                .singleElement()
+                .extracting(Senal::campos)
+                .isEqualTo(Map.of("titulo", "Menú"));
+        String escrita = io.github.physanto.opsecengine.nucleo.generacion.SuiteYaml.escribir(suite);
+        assertThat(escrita).containsOnlyOnce("aceptacion:");
+    }
+
     private Suite suiteDeEjemplo() throws Exception {
         Proyecto proyecto = servicio.cargarProyecto(PROYECTO_EJEMPLO);
         return servicio.cargarSuite(EJEMPLOS.resolve("suites").resolve("login.yaml"), proyecto);
