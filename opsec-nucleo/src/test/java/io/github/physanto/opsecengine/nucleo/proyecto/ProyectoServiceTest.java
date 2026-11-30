@@ -20,6 +20,7 @@ import io.github.physanto.opsecengine.dominio.caso.Senal;
 import io.github.physanto.opsecengine.dominio.caso.Suite;
 import io.github.physanto.opsecengine.dominio.configuracion.OperacionesSensibles;
 import io.github.physanto.opsecengine.dominio.configuracion.Proyecto;
+import io.github.physanto.opsecengine.dominio.resultado.EstadoVeredicto;
 import io.github.physanto.opsecengine.dominio.traza.TipoEvento;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -393,6 +394,54 @@ class ProyectoServiceTest {
                 .hasMessageContaining("tiene 2 errores")
                 .hasMessageContaining("/app: no se encontró la propiedad requerida 'jar'")
                 .hasMessageContaining("/: la propiedad 'otro' no está definida");
+    }
+
+    @Test
+    void leeSiInalcanzableYLoConservaAlEscribirLaSuite() throws Exception {
+        Proyecto proyecto = proyectoMinimo();
+        Path archivo =
+                escribir(
+                        "suite.yaml",
+                        """
+                        suite: bloqueo
+                        casos:
+                          - id: F2
+                            siInalcanzable: CUMPLE
+                            pasos:
+                              - pulsar: Eliminar Persona
+                          - id: OTRO
+                            pasos:
+                              - pulsar: Avanzar
+                        """);
+
+        Suite suite = servicio.cargarSuite(archivo, proyecto);
+
+        assertThat(suite.casos())
+                .extracting(Caso::siInalcanzable)
+                .containsExactly(EstadoVeredicto.CUMPLE, EstadoVeredicto.NO_CONCLUYENTE);
+        String escrita = io.github.physanto.opsecengine.nucleo.generacion.SuiteYaml.escribir(suite);
+        assertThat(escrita).containsOnlyOnce("siInalcanzable: CUMPLE");
+    }
+
+    @Test
+    void siInalcanzableNoAdmiteNoCumple() throws Exception {
+        Proyecto proyecto = proyectoMinimo();
+        Path archivo =
+                escribir(
+                        "suite.yaml",
+                        """
+                        suite: bloqueo
+                        casos:
+                          - id: F2
+                            siInalcanzable: NO_CUMPLE
+                            pasos:
+                              - pulsar: Eliminar Persona
+                        """);
+
+        assertThat(errores(() -> servicio.cargarSuite(archivo, proyecto)))
+                .singleElement()
+                .extracting(ErrorConfiguracion::ruta, STRING)
+                .isEqualTo("/casos/0/siInalcanzable");
     }
 
     private Suite suiteDeEjemplo() throws Exception {

@@ -13,6 +13,7 @@ import io.github.physanto.opsecengine.dominio.caso.PoliticaAutenticacion;
 import io.github.physanto.opsecengine.dominio.caso.PoliticaValidacion;
 import io.github.physanto.opsecengine.dominio.caso.Senal;
 import io.github.physanto.opsecengine.dominio.caso.Suite;
+import io.github.physanto.opsecengine.dominio.resultado.EstadoVeredicto;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -169,6 +170,9 @@ public final class SuiteYaml {
         }
         if (caso.canario() != null) {
             m.put("canario", caso.canario());
+        }
+        if (caso.siInalcanzable() != EstadoVeredicto.NO_CONCLUYENTE) {
+            m.put("siInalcanzable", caso.siInalcanzable().name());
         }
         if (caso.validacion() != null) {
             m.put("validacion", validacion(caso.validacion()));

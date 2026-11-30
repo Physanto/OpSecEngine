@@ -115,7 +115,12 @@ import java.util.logging.Logger;
  * {@code NO_ENCONTRADO}, {@code NO_ALCANZABLE} o {@code TIEMPO_AGOTADO}, o no responde), los pasos
  * siguientes no se ejecutan y el motivo pasa a {@link EvaluacionService}: el caso queda {@code
  * NO_CONCLUYENTE} con ese motivo, salvo que un oráculo encuentre un fallo. Lo mismo pasa si la
- * sesión no se puede abrir. Al final se evalúan los oráculos de suite y se arma el manifiesto.
+ * sesión no se puede abrir. Si el paso del caso no se pudo alcanzar ({@code NO_ENCONTRADO}, {@code
+ * NO_ALCANZABLE}, o {@code TIEMPO_AGOTADO} en un {@code ESPERAR}) y el caso declara {@link
+ * Caso#siInalcanzable()} {@code CUMPLE}, el veredicto no concluyente pasa a {@code CUMPLE} con el
+ * motivo como explicación: la acción bloqueada es la corrección esperada. Los pasos del login y los
+ * errores siguen dando {@code NO_CONCLUYENTE}. Al final se evalúan los oráculos de suite y se arma
+ * el manifiesto.
  *
  * <p>Si un caso declara {@code extensiones.payloads} como lista de textos, se ejecuta una copia
  * independiente por valor, sustituyendo {@code {payload}} literalmente en los pasos LLENAR. Sus ids
@@ -556,6 +561,16 @@ public final class EjecucionService {
         }
         Traza completa = traza.terminar();
         Veredicto veredicto = traza.evaluacion.terminar(motivo);
+        if (traza.pasoInalcanzable
+                && caso.siInalcanzable() == EstadoVeredicto.CUMPLE
+                && veredicto.estado() == EstadoVeredicto.NO_CONCLUYENTE) {
+            veredicto =
+                    new Veredicto(
+                            EstadoVeredicto.CUMPLE,
+                            veredicto.hallazgos(),
+                            "Inalcanzable, como declara el caso (siInalcanzable: CUMPLE): "
+                                    + motivo);
+        }
         ResultadoCaso resultado =
                 new ResultadoCaso(
                         caso.id(),
@@ -616,6 +631,7 @@ public final class EjecucionService {
                                 config,
                                 traza);
                 if (fallo != null) {
+                    traza.pasoInalcanzable = inalcanzable(paso.accion(), traza.ultimoCodigo);
                     return fallo;
                 }
             }
@@ -664,6 +680,16 @@ public final class EjecucionService {
         return null;
     }
 
+    /**
+     * Indica si un paso que no terminó con {@code OK} no se pudo alcanzar: el componente no existe
+     * o no admite la acción, o la condición de un {@code ESPERAR} nunca se cumplió.
+     */
+    static boolean inalcanzable(Accion accion, CodigoResultado codigo) {
+        return codigo == CodigoResultado.NO_ENCONTRADO
+                || codigo == CodigoResultado.NO_ALCANZABLE
+                || (accion == Accion.ESPERAR && codigo == CodigoResultado.TIEMPO_AGOTADO);
+    }
+
     /** Reemplaza las variables de un valor de login; null se mantiene. */
     private static String reemplazar(String valor, String usuario, String contrasena) {
         return valor == null
@@ -698,6 +724,7 @@ public final class EjecucionService {
             }
             restantes--;
         }
+        traza.ultimoCodigo = resultado.getCodigo();
         if (resultado.getCodigo() == CodigoResultado.OK) {
             return null;
         }
@@ -893,6 +920,12 @@ public final class EjecucionService {
         private final List<Evento> eventos = new ArrayList<>();
         private final EvaluacionCaso evaluacion;
         private boolean sesionActiva;
+
+        /** Código con el que terminó el último paso ejecutado; null si ninguno respondió. */
+        private CodigoResultado ultimoCodigo;
+
+        /** Si un paso del caso (no del login) no se pudo alcanzar. */
+        private boolean pasoInalcanzable;
 
         TrazaEnCurso(Suite suite, Caso caso, int intento, EvaluacionCaso evaluacion) {
             this.suite = suite;

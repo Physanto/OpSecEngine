@@ -21,6 +21,7 @@ import io.github.physanto.opsecengine.dominio.configuracion.EntornoDatos;
 import io.github.physanto.opsecengine.dominio.configuracion.OperacionesSensibles;
 import io.github.physanto.opsecengine.dominio.configuracion.Proyecto;
 import io.github.physanto.opsecengine.dominio.configuracion.Rol;
+import io.github.physanto.opsecengine.dominio.resultado.EstadoVeredicto;
 import io.github.physanto.opsecengine.dominio.traza.TipoEvento;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -187,7 +188,10 @@ final class TraductorConfiguracion {
                     validacion,
                     autenticacion,
                     extensiones(nodo, ruta),
-                    textos(nodo.path("fallos")));
+                    textos(nodo.path("fallos")),
+                    nodo.has("siInalcanzable")
+                            ? EstadoVeredicto.valueOf(nodo.get("siInalcanzable").asText())
+                            : null);
         } catch (IllegalArgumentException | NullPointerException e) {
             errores.add(new ErrorConfiguracion(ruta, e.getMessage()));
             return null;
