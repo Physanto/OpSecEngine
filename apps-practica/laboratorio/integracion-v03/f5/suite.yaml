@@ -5,6 +5,13 @@ enfoques: [SEGURIDAD]
 config:
   modo: EVENTOS
   esperaMaximaPasoMs: 10000
+# ENUMERACION-USUARIOS es de suite: compara los mensajes del envío (paso 5) de C01 y C02.
+enumeracionUsuarios:
+  casoUsuarioInexistente: C01
+  pasoUsuarioInexistente: 5
+  casoContrasenaIncorrecta: C02
+  pasoContrasenaIncorrecta: 5
+
 casos:
   - id: C01
     oraculos: [ENUMERACION-USUARIOS]

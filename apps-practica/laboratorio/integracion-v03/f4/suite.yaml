@@ -8,6 +8,8 @@ config:
 casos:
   - id: F4-CASO
     oraculos: [SQLI-CANARIO]
+    # SQLI-CANARIO solo sigue el canario que el caso declara.
+    canario: OPSEC-F4
     pasos:
       - pulsar: Avanzar
       - pulsar: Nube
