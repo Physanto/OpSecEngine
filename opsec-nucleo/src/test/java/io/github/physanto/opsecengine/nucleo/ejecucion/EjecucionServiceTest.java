@@ -438,6 +438,73 @@ class EjecucionServiceTest {
     }
 
     @Test
+    void conSiInalcanzableCumpleUnPasoNoEncontradoEsLaCorreccionEsperada() throws Exception {
+        Caso bloqueado =
+                inalcanzableCumple("F2", null, pulsar(1, "Avanzar"), pulsar(2, "Eliminar"));
+
+        ResultadoCaso caso = ejecutar(List.of(), bloqueado).casos().get(0);
+
+        assertThat(caso.veredicto().estado()).isEqualTo(EstadoVeredicto.CUMPLE);
+        assertThat(caso.veredicto().motivo())
+                .startsWith("Inalcanzable, como declara el caso (siInalcanzable: CUMPLE): ")
+                .contains("El paso 2 (PULSAR texto=Eliminar) terminó con NO_ENCONTRADO");
+    }
+
+    @Test
+    void conSiInalcanzableCumpleLosErroresYElLoginSiguenSinConcluir() throws Exception {
+        ResultadoCaso roto =
+                ejecutar(List.of(), inalcanzableCumple("ROTO", null, pulsar(1, "Romper")))
+                        .casos()
+                        .get(0);
+        Proyecto loginRoto =
+                new Proyecto(
+                        "clientes",
+                        Path.of("no-existe", "app.jar"),
+                        "app.Portada",
+                        null,
+                        null,
+                        PROYECTO_CON_LOGIN.roles(),
+                        List.of(pulsar(1, "Entrar")),
+                        null,
+                        null,
+                        null);
+        ResultadoCaso sinLogin =
+                ejecutar(
+                                loginRoto,
+                                List.of(),
+                                inalcanzableCumple("A1", "admin", pulsar(1, "Avanzar")))
+                        .casos()
+                        .get(0);
+
+        assertThat(roto.veredicto().estado()).isEqualTo(EstadoVeredicto.NO_CONCLUYENTE);
+        assertThat(sinLogin.veredicto().estado()).isEqualTo(EstadoVeredicto.NO_CONCLUYENTE);
+    }
+
+    @Test
+    void conSiInalcanzableCumpleLosHallazgosSiguenMandando() throws Exception {
+        Caso bloqueado =
+                inalcanzableCumple("F2", null, pulsar(1, "Avanzar"), pulsar(2, "Eliminar"));
+
+        ResultadoCaso caso = ejecutar(List.of(new OraculoVentanas()), bloqueado).casos().get(0);
+
+        assertThat(caso.veredicto().estado()).isEqualTo(EstadoVeredicto.NO_CUMPLE);
+    }
+
+    @Test
+    void soloLosPasosQueNoSeAlcanzanCuentanComoInalcanzables() {
+        assertThat(EjecucionService.inalcanzable(Accion.PULSAR, CodigoResultado.NO_ENCONTRADO))
+                .isTrue();
+        assertThat(EjecucionService.inalcanzable(Accion.LLENAR, CodigoResultado.NO_ALCANZABLE))
+                .isTrue();
+        assertThat(EjecucionService.inalcanzable(Accion.ESPERAR, CodigoResultado.TIEMPO_AGOTADO))
+                .isTrue();
+        assertThat(EjecucionService.inalcanzable(Accion.PULSAR, CodigoResultado.TIEMPO_AGOTADO))
+                .isFalse();
+        assertThat(EjecucionService.inalcanzable(Accion.PULSAR, CodigoResultado.ERROR)).isFalse();
+        assertThat(EjecucionService.inalcanzable(Accion.PULSAR, null)).isFalse();
+    }
+
+    @Test
     void siElAgenteRespondeErrorElCasoQuedaNoConcluyenteConElMotivo() throws Exception {
         ResultadoSuite resultado = ejecutar(List.of(), caso("ROTO", pulsar(1, "Romper")));
 
@@ -872,6 +939,22 @@ class EjecucionServiceTest {
 
     private static Caso caso(String id, Paso... pasos) {
         return new Caso(id, null, null, List.of(pasos), null, null, null);
+    }
+
+    private static Caso inalcanzableCumple(String id, String rol, Paso... pasos) {
+        return new Caso(
+                id,
+                null,
+                rol,
+                List.of(pasos),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                EstadoVeredicto.CUMPLE);
     }
 
     private static Paso pulsar(int orden, String texto) {

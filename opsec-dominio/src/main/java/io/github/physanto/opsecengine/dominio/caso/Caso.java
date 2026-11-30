@@ -1,5 +1,6 @@
 package io.github.physanto.opsecengine.dominio.caso;
 
+import io.github.physanto.opsecengine.dominio.resultado.EstadoVeredicto;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,6 +35,11 @@ import java.util.Objects;
  * @param fallos fallos que los ganchos del agente provocan durante el caso, cada uno con el formato
  *     {@code <punto>:<clase-excepcion>[:<mensaje>]} (ver {@code contratos/protocolo/README.md}); si
  *     es null queda vacía, y no admite elementos null ni en blanco. Desde contratos v1.6
+ * @param siInalcanzable veredicto del caso cuando uno de sus pasos no se puede alcanzar (el agente
+ *     responde {@code NO_ENCONTRADO} o {@code NO_ALCANZABLE}, o un {@code ESPERAR} agota el plazo)
+ *     y ningún oráculo encuentra un fallo: {@link EstadoVeredicto#CUMPLE} declara que la acción
+ *     bloqueada es la corrección esperada. Si es null queda {@link EstadoVeredicto#NO_CONCLUYENTE}.
+ *     No se aplica a los pasos de login ni a errores. Desde contratos v1.8
  */
 public record Caso(
         String id,
@@ -46,7 +52,8 @@ public record Caso(
         PoliticaValidacion validacion,
         PoliticaAutenticacion autenticacion,
         Map<String, Object> extensiones,
-        List<String> fallos) {
+        List<String> fallos,
+        EstadoVeredicto siInalcanzable) {
 
     /** Longitud mínima de un canario, para que no se confunda con datos normales. */
     public static final int LONGITUD_MINIMA_CANARIO = 4;
@@ -58,7 +65,8 @@ public record Caso(
      *     claves o valores null
      * @throws IllegalArgumentException si {@code id} está en blanco, si {@code rol} no es null y
      *     está en blanco, o si {@code canario} no es null y tiene menos de {@value
-     *     #LONGITUD_MINIMA_CANARIO} caracteres, espacios o llaves
+     *     #LONGITUD_MINIMA_CANARIO} caracteres, espacios o llaves, o si {@code siInalcanzable} es
+     *     {@code NO_CUMPLE}
      */
     public Caso {
         Objects.requireNonNull(id, "El id del caso no puede ser null");
@@ -83,6 +91,13 @@ public record Caso(
                             + LONGITUD_MINIMA_CANARIO
                             + " caracteres, sin espacios ni llaves");
         }
+        if (siInalcanzable == EstadoVeredicto.NO_CUMPLE) {
+            throw new IllegalArgumentException(
+                    "siInalcanzable del caso "
+                            + id
+                            + " solo admite CUMPLE o NO_CONCLUYENTE: NO_CUMPLE necesita hallazgos");
+        }
+        siInalcanzable = siInalcanzable == null ? EstadoVeredicto.NO_CONCLUYENTE : siInalcanzable;
         pasos = pasos == null ? List.of() : List.copyOf(pasos);
         ataques = ataques == null ? List.of() : List.copyOf(ataques);
         oraculos = oraculos == null ? List.of() : List.copyOf(oraculos);
@@ -94,6 +109,51 @@ public record Caso(
                         "Un fallo del caso " + id + " no puede estar en blanco");
             }
         }
+    }
+
+    /**
+     * Crea un caso con el veredicto por defecto para pasos inalcanzables ({@code NO_CONCLUYENTE}),
+     * con la forma de los contratos v1.6 y v1.7.
+     *
+     * @param id identificador del caso; ver {@link Caso}
+     * @param descripcion explicación legible del caso; puede ser null
+     * @param rol rol con el que se inicia sesión; null para sin sesión
+     * @param pasos pasos del caso; si es null queda vacía
+     * @param ataques ids de ataques; si es null queda vacía
+     * @param oraculos ids de oráculos adicionales; si es null queda vacía
+     * @param canario canario del caso; puede ser null
+     * @param validacion política de validación; puede ser null
+     * @param autenticacion política de autenticación; puede ser null
+     * @param extensiones campos adicionales; si es null queda vacío
+     * @param fallos fallos inyectados; si es null queda vacía
+     * @throws NullPointerException si {@code id} es null o si alguna colección contiene null
+     * @throws IllegalArgumentException si los datos no son válidos
+     */
+    public Caso(
+            String id,
+            String descripcion,
+            String rol,
+            List<Paso> pasos,
+            List<String> ataques,
+            List<String> oraculos,
+            String canario,
+            PoliticaValidacion validacion,
+            PoliticaAutenticacion autenticacion,
+            Map<String, Object> extensiones,
+            List<String> fallos) {
+        this(
+                id,
+                descripcion,
+                rol,
+                pasos,
+                ataques,
+                oraculos,
+                canario,
+                validacion,
+                autenticacion,
+                extensiones,
+                fallos,
+                null);
     }
 
     /**

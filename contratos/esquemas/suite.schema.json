@@ -143,6 +143,11 @@
             "pattern": "^(SQL_CONEXION|SQL_EJECUTAR|FIRESTORE_ESCRIBIR|ARCHIVO_ESCRIBIR):[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*(:.*)?$"
           }
         },
+        "siInalcanzable": {
+          "description": "Veredicto del caso cuando un paso no se puede alcanzar (NO_ENCONTRADO, NO_ALCANZABLE, o un esperar que agota el plazo) y ningún oráculo encuentra un fallo. CUMPLE declara que la acción bloqueada es la corrección esperada; por defecto NO_CONCLUYENTE. No se aplica al login ni a errores. Desde contratos v1.8.",
+          "enum": ["CUMPLE", "NO_CONCLUYENTE"],
+          "default": "NO_CONCLUYENTE"
+        },
         "validacion": { "$ref": "#/$defs/validacion" },
         "autenticacion": { "$ref": "#/$defs/autenticacion" },
         "extensiones": {
