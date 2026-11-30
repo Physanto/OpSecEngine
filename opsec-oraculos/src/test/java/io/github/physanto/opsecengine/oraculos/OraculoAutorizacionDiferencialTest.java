@@ -10,6 +10,7 @@ import io.github.physanto.opsecengine.dominio.extension.Momento;
 import io.github.physanto.opsecengine.dominio.extension.Oraculo;
 import io.github.physanto.opsecengine.dominio.resultado.Confianza;
 import io.github.physanto.opsecengine.dominio.resultado.EstadoVeredicto;
+import io.github.physanto.opsecengine.dominio.resultado.Hallazgo;
 import io.github.physanto.opsecengine.dominio.traza.ContextoEvento;
 import io.github.physanto.opsecengine.dominio.traza.Evento;
 import io.github.physanto.opsecengine.dominio.traza.TipoEvento;
@@ -46,6 +47,30 @@ class OraculoAutorizacionDiferencialTest {
                     assertThat(h.explicacion()).contains("N3").doesNotContain("DELETE", "jdbc:");
                 });
         assertThat(oraculo.evaluar(null, contexto(politica, admin))).isEmpty();
+    }
+
+    @Test
+    void asociaElSqlAlTextoDeUnLocalizadorConEtiquetaYTexto() {
+        Traza ejecucion =
+                traza(
+                        "C",
+                        "cliente",
+                        true,
+                        TipoEvento.PASO_INICIO,
+                        Map.of(
+                                "accion",
+                                "PULSAR",
+                                "objetivo",
+                                "etiqueta=Eliminar Persona, texto=Eliminar Persona"),
+                        TipoEvento.SQL,
+                        Map.of("operacion", "DELETE", "filasAfectadas", 1));
+
+        assertThat(oraculo.evaluar(null, contexto(politica, ejecucion)))
+                .singleElement()
+                .extracting(Hallazgo::confianza)
+                .isEqualTo(Confianza.CONFIRMADO);
+        assertThat(OraculoAutorizacionDiferencial.textoDelObjetivo("nombreComponente=borrar"))
+                .isEmpty();
     }
 
     @Test
