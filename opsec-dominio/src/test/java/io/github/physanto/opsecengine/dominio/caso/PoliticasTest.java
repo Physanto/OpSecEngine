@@ -140,6 +140,31 @@ class PoliticasTest {
     }
 
     @Test
+    void lasSenalesDeAceptacionSonOpcionalesYNoSeMezclanConLasDemas() {
+        List<IntentoLogin> uno = List.of(new IntentoLogin(3, 4, 5, "Admin", "a", false));
+        Senal bloqueo = new Senal(TipoEvento.DIALOGO, Map.of("tipoMensaje", "ADVERTENCIA"));
+        Senal menu = new Senal(TipoEvento.VENTANA_ABIERTA, Map.of("titulo", "Menú"));
+        List<Senal> aceptacion = new ArrayList<>(List.of(menu));
+
+        assertThat(
+                        new PoliticaAutenticacion(uno, 3, 1, List.of(ERROR), List.of(bloqueo))
+                                .aceptacion())
+                .isEmpty();
+        PoliticaAutenticacion politica =
+                new PoliticaAutenticacion(uno, 3, 1, List.of(ERROR), List.of(bloqueo), aceptacion);
+        aceptacion.clear();
+        assertThat(politica.aceptacion()).containsExactly(menu);
+        assertThatThrownBy(() ->
+                        new PoliticaAutenticacion(
+                                uno, 3, 1, List.of(ERROR), List.of(bloqueo), List.of(ERROR)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() ->
+                        new PoliticaAutenticacion(
+                                uno, 3, 1, List.of(ERROR), List.of(bloqueo), List.of(bloqueo)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void laComparacionNecesitaDosCasosDistintosYPasosPositivos() {
         assertThat(new ComparacionLogin("C01", 5, "C02", 5).casoContrasenaIncorrecta())
                 .isEqualTo("C02");

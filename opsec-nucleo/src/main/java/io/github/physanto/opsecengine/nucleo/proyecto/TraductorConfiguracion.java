@@ -414,7 +414,8 @@ final class TraductorConfiguracion {
                     nodo.get("fallosPermitidos").asInt(),
                     nodo.get("retardoMinimoMs").asLong(),
                     senales(nodo.get("rechazo")),
-                    senales(nodo.get("bloqueo")));
+                    senales(nodo.get("bloqueo")),
+                    nodo.has("aceptacion") ? senales(nodo.get("aceptacion")) : null);
         } catch (IllegalArgumentException | NullPointerException e) {
             errores.add(new ErrorConfiguracion(base, e.getMessage()));
             return null;
