@@ -124,8 +124,11 @@ Leen la sección `autenticacion` del caso (`Caso.autenticacion()`, contratos v1.
 El rastreador exige dos `LLENAR` de campos distintos con los valores declarados y sus finales
 `OK`, sin sobrescrituras, sesión previa ni envíos intermedios. El envío debe ser un `PULSAR`
 único con final `OK`. Solo atribuye respuestas al mismo caso y paso, antes de la siguiente
-acción; descarta respuestas tardías o contradictorias. Un `OK`, un rol o una ventana abierta
-no prueban autenticación: debe observarse `SESION` con `activa=true`. Si ese evento aporta
+acción; descarta respuestas tardías o contradictorias. Un `OK` o un rol no prueban
+autenticación: debe observarse `SESION` con `activa=true` o una señal de `aceptacion` de la
+política (contratos v1.9). El motor solo emite `SESION` tras el login de un rol, así que un caso
+que escribe las credenciales por su cuenta declara la señal que la app da al aceptarlas, por
+ejemplo `{tipo: VENTANA_ABIERTA, campos: {titulo: Menú administrador}}`. Si un `SESION` aporta
 `usuario`, debe coincidir exactamente con el payload.
 
 La aceptación de un payload declarado débil produce un hallazgo `CONFIRMADO`. Las trazas de

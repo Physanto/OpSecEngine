@@ -128,7 +128,7 @@ public final class OraculoSinBloqueo implements Oraculo {
             }
             previo = evento;
             if (evento.secuencia() < actual.envio().secuencia()
-                    && (evento.tipo() == TipoEvento.SESION
+                    && (RastreadorIntentosLogin.senalDeSesion(evento, politica)
                             || evento.tipo() == TipoEvento.APP_TERMINADA
                             || politica.bloqueo().stream().anyMatch(s -> s.coincide(evento))
                             || (evento.tipo() == TipoEvento.PASO_INICIO

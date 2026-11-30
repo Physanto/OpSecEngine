@@ -50,7 +50,8 @@ public final class OraculoCredencialesDebiles implements Oraculo {
     }
 
     /**
-     * Exige escrituras materializadas correctas y una señal SESION con activa=true tras el envío.
+     * Exige escrituras materializadas correctas y, tras el envío, un evento SESION con activa=true
+     * o una señal de aceptación de la política.
      *
      * @param traza traza del caso; puede ser null
      * @param contexto contexto con los payloads declarados; puede ser null
@@ -68,7 +69,7 @@ public final class OraculoCredencialesDebiles implements Oraculo {
                                 "CWE-521",
                                 Confianza.CONFIRMADO,
                                 "Credenciales débiles aceptadas",
-                                "Un payload declarado débil se escribió y envió correctamente. Un evento SESION confirma el inicio de sesión posterior. Sustituya las credenciales de prueba débiles y revise la política de autenticación.",
+                                "Un payload declarado débil se escribió y envió correctamente. La aplicación confirmó después el inicio de sesión. Sustituya las credenciales de prueba débiles y revise la política de autenticación.",
                                 o.evidencia()))
                 .toList();
     }
