@@ -198,6 +198,10 @@ Esta opción usa la sección de extensiones existente y no modifica contratos.
 No conecta los ids de `caso.ataques` con la biblioteca, no genera canarios y no instala
 ganchos JDBC/Firestore. Véase la demostración completa en `demo/payloads/`.
 
+## Acción bloqueada como corrección (contratos v1.8)
+
+Si un paso del caso termina con `NO_ENCONTRADO` o `NO_ALCANZABLE`, o un `ESPERAR` agota el plazo, y el caso declara `siInalcanzable: CUMPLE`, `EjecucionService` convierte el `NO_CONCLUYENTE` en `CUMPLE`. El motivo del veredicto explica que el paso fue inalcanzable, como declara el caso. No cambia nada si un oráculo encontró un fallo, si el paso falló en el login o si el agente respondió `ERROR`.
+
 ## Fallos inyectados (#16)
 
 La sección `fallos` de un caso (`punto:clase[:mensaje]`, ver `contratos/protocolo/README.md`) pide al agente que lance excepciones en SQL, Firestore o archivos. `EjecucionService` los envía en un segundo `CONFIG_GANCHOS` y terminan con la sesión del caso:
