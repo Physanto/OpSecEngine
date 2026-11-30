@@ -43,9 +43,10 @@ final class RastreadorIntentosLogin {
                 || !envio.texto("accion").orElse("").equals("PULSAR")) {
             return incompleta(intento);
         }
-        Evento usuario = escritura(eventos, intento.pasoUsuario(), intento.usuario(), envio);
+        Evento usuario =
+                escritura(eventos, intento.pasoUsuario(), intento.usuario(), envio, politica);
         Evento contrasena =
-                escritura(eventos, intento.pasoContrasena(), intento.contrasena(), envio);
+                escritura(eventos, intento.pasoContrasena(), intento.contrasena(), envio, politica);
         if (usuario == null
                 || contrasena == null
                 || usuario.texto("objetivo").equals(contrasena.texto("objetivo"))) {
@@ -74,18 +75,14 @@ final class RastreadorIntentosLogin {
                         .anyMatch(e ->
                                 e.secuencia() >= limite
                                         && e.contexto().numeroPaso() == intento.pasoEnvio()
-                                        && (e.tipo() == TipoEvento.SESION
+                                        && (senalDeSesion(e, politica)
                                                 || politica.rechazo().stream()
                                                         .anyMatch(s -> s.coincide(e))
                                                 || politica.bloqueo().stream()
                                                         .anyMatch(s -> s.coincide(e))))) {
             return incompleta(intento);
         }
-        List<Evento> aceptados =
-                respuesta.stream()
-                        .filter(e ->
-                                e.tipo() == TipoEvento.SESION && e.booleano("activa").orElse(false))
-                        .toList();
+        List<Evento> aceptados = respuesta.stream().filter(e -> aceptado(e, politica)).toList();
         List<Evento> rechazados =
                 respuesta.stream()
                         .filter(e -> politica.rechazo().stream().anyMatch(s -> s.coincide(e)))
@@ -103,7 +100,8 @@ final class RastreadorIntentosLogin {
         }
         if (aceptados.stream()
                 .anyMatch(e ->
-                        e.datos().containsKey("usuario")
+                        e.tipo() == TipoEvento.SESION
+                                && e.datos().containsKey("usuario")
                                 && !e.texto("usuario")
                                         .filter(intento.usuario()::equals)
                                         .isPresent())) {
@@ -145,7 +143,30 @@ final class RastreadorIntentosLogin {
         return inicios.size() == 1 ? inicios.getFirst() : null;
     }
 
-    private static Evento escritura(List<Evento> eventos, int paso, String valor, Evento envio) {
+    /**
+     * Indica si el evento muestra un login aceptado: {@code SESION} con {@code activa = true} o una
+     * señal de aceptación de la política (contratos v1.9).
+     */
+    static boolean aceptado(Evento evento, PoliticaAutenticacion politica) {
+        return (evento.tipo() == TipoEvento.SESION && evento.booleano("activa").orElse(false))
+                || politica.aceptacion().stream().anyMatch(s -> s.coincide(evento));
+    }
+
+    /**
+     * Indica si el evento informa sobre la sesión: cualquier {@code SESION} o una señal de
+     * aceptación de la política.
+     */
+    static boolean senalDeSesion(Evento evento, PoliticaAutenticacion politica) {
+        return evento.tipo() == TipoEvento.SESION
+                || politica.aceptacion().stream().anyMatch(s -> s.coincide(evento));
+    }
+
+    private static Evento escritura(
+            List<Evento> eventos,
+            int paso,
+            String valor,
+            Evento envio,
+            PoliticaAutenticacion politica) {
         Evento entrada = inicio(eventos, paso);
         if (entrada == null
                 || entrada.secuencia() >= envio.secuencia()
@@ -178,7 +199,7 @@ final class RastreadorIntentosLogin {
                 .anyMatch(e ->
                         e.secuencia() > entrada.secuencia()
                                 && e.secuencia() < envio.secuencia()
-                                && (e.tipo() == TipoEvento.SESION
+                                && (senalDeSesion(e, politica)
                                         || e.tipo() == TipoEvento.APP_TERMINADA
                                         || (e.tipo() == TipoEvento.PASO_INICIO
                                                 && e.texto("accion")
