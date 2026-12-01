@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Comprueba el script real del banco: métricas, errores, rutas y reproducción de las tablas. */
 class BancoEvaluacionIT {
@@ -79,6 +81,58 @@ class BancoEvaluacionIT {
         String fila =
                 Files.readAllLines(salida.resolve("tabla.csv"), StandardCharsets.UTF_8).get(1);
         assertThat(fila).contains("\"ERROR\"", "El informe cambió después de ejecutar");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2,3,CONFIRMADO,0", "2,3,INFO,0", "2,0,INFO,1", "1,0,CONFIRMADO,0"})
+    void resumeHallazgosDeSuiteConElCodigoDeSuVersion(
+            int version, int codigoCli, String confianza, int codigoBanco) throws Exception {
+        Path salida = crearResultadosControlados();
+        Path archivoBanco = salida.resolve("banco.json");
+        Path archivoEjecucion = salida.resolve("ejecucion.json");
+        Path informe = salida.resolve("tp/resultado.json");
+
+        ObjectNode banco = (ObjectNode) JSON.readTree(Files.readString(archivoBanco));
+        ObjectNode escenario = (ObjectNode) banco.path("escenarios").get(0);
+        banco.putArray("escenarios").add(escenario);
+        ObjectNode esperados = escenario.putObject("esperados");
+        esperados.putArray("CASO");
+        boolean detectable = !confianza.equals("INFO");
+        if (detectable) esperados.putArray("$suite").add("REGLA-SUITE");
+        Files.writeString(archivoBanco, banco.toString(), StandardCharsets.UTF_8);
+
+        ObjectNode resultado = (ObjectNode) JSON.readTree(Files.readString(informe));
+        ObjectNode veredicto = (ObjectNode) resultado.path("casos").get(0).path("veredicto");
+        veredicto.put("estado", "CUMPLE").putArray("hallazgos");
+        resultado
+                .putArray("hallazgosSuite")
+                .addObject()
+                .put("oraculoId", "REGLA-SUITE")
+                .put("confianza", confianza);
+        Files.writeString(informe, resultado.toString(), StandardCharsets.UTF_8);
+
+        ObjectNode ejecucion = (ObjectNode) JSON.readTree(Files.readString(archivoEjecucion));
+        ObjectNode registro = (ObjectNode) ejecucion.path("registros").get(0);
+        ejecucion.put("version", version).put("sha256Configuracion", hash(archivoBanco));
+        registro.put("codigoCli", codigoCli).put("sha256Informe", hash(informe));
+        ejecucion.putArray("registros").add(registro);
+        Files.writeString(archivoEjecucion, ejecucion.toString(), StandardCharsets.UTF_8);
+
+        Ejecucion resumen = ejecutar("resumir", salida.toString());
+        assertThat(resumen.codigo()).as(resumen.salida()).isEqualTo(codigoBanco);
+        String fila =
+                Files.readAllLines(salida.resolve("tabla.csv"), StandardCharsets.UTF_8).get(1);
+        if (codigoBanco == 1) {
+            assertThat(fila).contains("El código de la CLI no coincide");
+        } else {
+            String conteos = detectable ? "\"1\",\"1\"" : "\"0\",\"0\"";
+            assertThat(fila)
+                    .endsWith(
+                            conteos
+                                    + ",\"0\",\"0\",\"0\",\"250\",\"125\",\""
+                                    + codigoCli
+                                    + "\",\"OK\",\"\"");
+        }
     }
 
     @Test

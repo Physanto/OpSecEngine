@@ -32,6 +32,7 @@ import java.util.stream.StreamSupport;
  * es seguro entre hilos; cada invocación debe usar una carpeta de salida vacía.
  */
 public final class BancoEvaluacion {
+    private static final int VERSION_EJECUCION = 2;
     private static final JsonMapper JSON =
             JsonMapper.builder()
                     .enable(SerializationFeature.INDENT_OUTPUT)
@@ -155,7 +156,7 @@ public final class BancoEvaluacion {
             guardarEjecucion(
                     salida,
                     new Ejecucion(
-                            1,
+                            VERSION_EJECUCION,
                             inicio,
                             System.getProperty("java.version"),
                             System.getProperty("os.name") + " " + System.getProperty("os.version"),
@@ -242,7 +243,9 @@ public final class BancoEvaluacion {
                 JSON.readValue(
                         Files.readString(salida.resolve("ejecucion.json"), StandardCharsets.UTF_8),
                         Ejecucion.class);
-        exigir(ejecucion.version() == 1, "Versión de ejecución no admitida");
+        exigir(
+                ejecucion.version() == 1 || ejecucion.version() == VERSION_EJECUCION,
+                "Versión de ejecución no admitida");
         exigir(
                 hash(salida.resolve("banco.json")).equals(ejecucion.sha256Configuracion()),
                 "banco.json cambió después de ejecutar; no se puede reproducir la tabla");
@@ -279,7 +282,8 @@ public final class BancoEvaluacion {
                                     JSON.readTree(
                                             Files.readString(informe, StandardCharsets.UTF_8)),
                                     escenario,
-                                    registro);
+                                    registro,
+                                    ejecucion.version());
                 } catch (Exception fallo) {
                     error = fallo.getMessage();
                 }
@@ -508,7 +512,8 @@ public final class BancoEvaluacion {
         return disponible ? String.format(Locale.ROOT, "%.2f", observados * 100.0 / total) : "";
     }
 
-    private static Medidas medir(JsonNode informe, Escenario escenario, Registro registro) {
+    private static Medidas medir(
+            JsonNode informe, Escenario escenario, Registro registro, int versionEjecucion) {
         exigir(
                 informe.path("nombreSuite").asText().equals(registro.nombreSuite()),
                 "Suite inesperada");
@@ -550,12 +555,15 @@ public final class BancoEvaluacion {
         Set<String> declarados = new HashSet<>(escenario.esperados().keySet());
         declarados.remove("$suite");
         exigir(ids.equals(declarados), "El informe no contiene todos los casos declarados");
+        JsonNode hallazgosSuite = informe.path("hallazgosSuite");
+        int codigoConSuite = hallazgosSuite.isEmpty() ? codigo : 3;
+        boolean codigoAnterior = versionEjecucion == 1 && registro.codigoCli() == codigo;
         exigir(
-                codigo == registro.codigoCli(),
-                "El código de la CLI no coincide con los veredictos");
+                registro.codigoCli() == codigoConSuite || codigoAnterior,
+                "El código de la CLI no coincide con los veredictos y hallazgos de suite");
         Set<String> esperadosSuite =
                 oraculos(escenario.esperados().getOrDefault("$suite", List.of()));
-        Set<String> observadosSuite = observados(informe.path("hallazgosSuite"));
+        Set<String> observadosSuite = observados(hallazgosSuite);
         Set<String> faltantesSuite = new HashSet<>(esperadosSuite);
         faltantesSuite.removeAll(observadosSuite);
         detectados += esperadosSuite.size() - faltantesSuite.size();

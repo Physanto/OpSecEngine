@@ -1,9 +1,22 @@
 # Comprobación de integración v0.3 (issue #67)
 
-Estado al 11 de noviembre de 2026: **pendiente por dependencias del motor**.
+## Revisión del 30 de noviembre de 2026
+
+La corrección de la matriz está integrada en `main` (`228e029`). El equipo
+reportó código 3 para cada variante vulnerable de F1–F10 y código 0 para las
+corregidas. [Resultados reportados en la issue #67](https://github.com/Physanto/OpSecEngine/issues/67#issuecomment-7295009679)
+
+El lector del banco ahora concilia el código de salida con los veredictos de
+caso y los hallazgos de suite. La comprobación con informes sintéticos cubre
+los informes nuevos y los registros de la CLI anterior. Queda pendiente una
+medición completa del banco con esta revisión y la verificación en CI.
+
+## Registro de preparación del 11 de noviembre de 2026
+
+En esa fecha el estado era **pendiente por dependencias del motor**.
 El criterio exige que todos los fallos sembrados produzcan `NO_CUMPLE` en su
-variante vulnerable y `CUMPLE` al corregirse. Actualmente se ha comprobado ese par
-para F6 y F8. El resto no se declara aprobado.
+variante vulnerable y `CUMPLE` al corregirse. En la preparación inicial se
+comprobó ese par para F6 y F8.
 
 ## Evidencia y alcance
 

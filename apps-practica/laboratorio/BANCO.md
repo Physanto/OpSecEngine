@@ -106,6 +106,12 @@ El código 3 de la CLI en una variante vulnerable es esperado; no implica un err
 del banco si detectó el fallo correcto. Si hay varios problemas, los errores
 tienen prioridad sobre las regresiones, y estas sobre los no concluyentes.
 
+La CLI actual también devuelve 3 ante un hallazgo de suite. El banco comprueba
+esa regla en ejecuciones nuevas, incluidas las que contienen solo hallazgos
+informativos, y mantiene el conteo de detecciones según la confianza. Al resumir
+un registro antiguo de versión 1 también admite el código calculado solo con los
+veredictos de caso, como hacía la CLI anterior.
+
 ## Reproducir la tabla sin volver a ejecutar las apps
 
 ```sh
