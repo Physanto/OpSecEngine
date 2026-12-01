@@ -78,7 +78,9 @@ java --source 21 --class-path opsec-cli/target/opsec-0.1.0-SNAPSHOT.jar \
 El banco copia el inventario en la salida y guarda su SHA-256 en
 `ejecucion.json`. `resumir` verifica el inventario, la configuración y los informes;
 regenera `tabla.csv/md` y `cobertura.json/csv/md` desde los datos guardados, sin
-reabrir la app y conservando los tiempos originales. El banco sin `inventario`
+reabrir la app y conservando los tiempos originales. Los informes usan UTF-8 y
+saltos de línea LF para conservar los mismos bytes en Docker y en el equipo local.
+El banco sin `inventario`
 continúa funcionando como antes. Sus códigos de error/regresión/no concluyente
 siguen siendo 1/3/4: la cobertura no los convierte en un éxito.
 
@@ -128,6 +130,9 @@ La evidencia está en el volumen `opsec-resultados`, carpetas `issue70-a` y
 `issue70-b`, y su copia local en `target/issue70/evidencia-linux/`, fuera de Git.
 La comprobación Docker anterior usa **solo la app de práctica**; falta repetirla
 con las aplicaciones adicionales que exige la issue.
+
+El 30 de noviembre se regeneraron en Windows los cinco informes de cada corrida
+Docker guardada. Los diez archivos coincidieron con los originales por SHA-256.
 
 - Incorporar aplicaciones adicionales con permiso y sus escenarios; no se da por
   realizado por añadir únicamente infraestructura de métricas.

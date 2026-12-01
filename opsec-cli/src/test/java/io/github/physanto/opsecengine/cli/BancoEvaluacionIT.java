@@ -211,10 +211,9 @@ class BancoEvaluacionIT {
         Path salida = prepararCobertura(true);
         Ejecucion resumen = ejecutar("resumir", salida.toString());
         assertThat(resumen.codigo()).as(resumen.salida()).isZero();
-        var fila =
-                JSON.readTree(Files.readString(salida.resolve("cobertura.json")))
-                        .path("resultados")
-                        .get(0);
+        String cobertura = Files.readString(salida.resolve("cobertura.json"));
+        assertThat(cobertura).contains("\n").doesNotContain("\r");
+        var fila = JSON.readTree(cobertura).path("resultados").get(0);
         assertThat(fila.path("ventanasPorcentaje").asDouble()).isEqualTo(50.0);
         assertThat(fila.path("accionesPorcentaje").asDouble()).isEqualTo(50.0);
         assertThat(fila.path("ventanasEjercitadas").size()).isEqualTo(1);
