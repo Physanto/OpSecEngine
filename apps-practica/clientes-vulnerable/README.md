@@ -122,9 +122,11 @@ desde él, **Abrir confirmación** abre `dialogoConfirmacion`, cuyo propietario 
 el primer diálogo. Cerrar la ventana libera también sus diálogos. Estos controles
 no modifican los datos de personas.
 
-Flujo manual para grabar: seleccionar una fila, pasar a Lista, elegir Soporte,
-abrir Detalle y Confirmación, aceptar y cerrar Detalle. Los componentes tienen
-nombres estables y nombres accesibles o etiquetas asociadas.
+Para grabar el recorrido, use **Ver tabla**, **Siguiente persona** y **Ver lista**.
+Luego elija **Soporte** en la lista, abra Detalle y Confirmación, acepte y cierre
+Detalle. Los componentes tienen nombres estables y etiquetas o nombres accesibles.
+Los botones de navegación y de cambio de fila están en la barra inferior, donde
+la grabadora puede reconocer sus pulsaciones.
 La suite de `ejemplos/componentes/suites/componentes.yaml` es una **referencia
 manual**, con los flujos de tabla, lista y diálogos separados. Validar con:
 
@@ -133,12 +135,10 @@ java -jar opsec-cli/target/opsec-0.1.0-SNAPSHOT.jar validar \
   apps-practica/clientes-vulnerable/ejemplos/componentes/proyecto.yaml
 ```
 
-**Aceptación pendiente:** la grabadora y el inspector aún no están implementados
-en esta rama (la CLI ofrece `version`, `validar` y `ejecutar`). Las pruebas de Swing
-comprueban selecciones, pestañas, propietarios y liberación de diálogos; la
-validación de la referencia manual no demuestra que la grabadora produzca una
-suite. Cuando se integre, habrá que grabar el flujo anterior, validar su YAML con
-`opsec validar` y reproducirlo, sin reemplazar esa evidencia por esta referencia.
+`GrabacionComponentesIT` usa la grabadora del agente real. Comprueba que captura
+nueve acciones, guarda el YAML generado, lo valida con el cargador de suites y
+lo reproduce en una sesión nueva. La grabación directa de clics en las celdas y
+las cabeceras de pestaña sigue pendiente en el agente.
 
 ## Rendimiento y robustez (#69)
 

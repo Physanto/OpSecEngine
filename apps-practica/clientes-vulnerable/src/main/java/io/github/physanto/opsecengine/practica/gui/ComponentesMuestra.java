@@ -62,15 +62,6 @@ public final class ComponentesMuestra extends JFrame {
         tabla.setRowSelectionInterval(0, 0);
         JPanel personas = new JPanel(new BorderLayout());
         personas.add(new JScrollPane(tabla), BorderLayout.CENTER);
-        personas.add(
-                boton(
-                        "Siguiente persona",
-                        "botonSiguientePersona",
-                        () -> {
-                            int fila = (tabla.getSelectedRow() + 1) % tabla.getRowCount();
-                            tabla.setRowSelectionInterval(fila, fila);
-                        }),
-                BorderLayout.SOUTH);
         pestanas.addTab("Tabla", personas);
 
         JList<String> lista = new JList<>(new String[] {"Ventas", "Soporte", "Administración"});
@@ -92,6 +83,17 @@ public final class ComponentesMuestra extends JFrame {
         JPanel botones = new JPanel(new FlowLayout());
         botones.add(boton("Ver tabla", "botonVerTabla", () -> pestanas.setSelectedIndex(0)));
         botones.add(boton("Ver lista", "botonVerLista", () -> pestanas.setSelectedIndex(1)));
+        JButton siguientePersona =
+                boton(
+                        "Siguiente persona",
+                        "botonSiguientePersona",
+                        () -> {
+                            int fila = (tabla.getSelectedRow() + 1) % tabla.getRowCount();
+                            tabla.setRowSelectionInterval(fila, fila);
+                        });
+        pestanas.addChangeListener(
+                e -> siguientePersona.setEnabled(pestanas.getSelectedIndex() == 0));
+        botones.add(siguientePersona);
         botones.add(
                 boton(
                         "Abrir detalle",
