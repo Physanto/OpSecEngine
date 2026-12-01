@@ -170,10 +170,17 @@ atiende eventos mientras sigue la carga, la demora de F13, los recursos nativos
 retenidos por F12 y su liberación/cancelación al cerrar. La carga de prueba es
 reducida o controlada con señales; el ejemplo real mantiene tres segundos.
 
-**Aceptación pendiente:** hacen falta los eventos de #18 y los oráculos de #47.
-Solo `INTERFAZ-CONGELADA` tiene ID reservado; F12/F13 no inventan identificadores.
-Para F13 se debe medir hasta **Acción terminada.**, no solo la duración de despachar
-el clic, porque ambas variantes trabajan fuera del EDT. El indicador de ventanas
-es diagnóstico de la app, no una detección del motor. Un `CUMPLE` sin un oráculo
-de F12/F13 no acredita la aceptación. Tras integrarlos habrá que comprobar cada
-par vulnerable/corregido y sus umbrales con la traza real.
+`RendimientoPracticaIT` ejecuta los seis perfiles con la app y el agente reales.
+Para cada fallo exige `NO_CUMPLE` con el fallo activo y `CUMPLE` al corregirlo.
+
+| Fallo | Oráculo o evaluador | Evidencia |
+|---|---|---|
+| F11 | `INTERFAZ-CONGELADA` | `TIEMPO.EDT_BLOQUEADO` por encima de 1000 ms. El motor ejecuta el oráculo registrado. |
+| F12 | `VENTANA-NO-LIBERADA` | El evaluador de calidad GUI comprueba `VENTANA_CERRADA.liberada` para tres ventanas temporales antes de cerrar la aplicación. |
+| F13 | `RESPUESTA-LENTA` | El evaluador de tiempos compara el p95 de tres ejecuciones independientes por variante con el umbral de 1500 ms. |
+
+La medición de F13 empieza con el paso del clic y termina cuando la suite confirma
+**Acción terminada.**. El primer paso espera la apertura de la pantalla y excluye
+el arranque. Así se mide también el trabajo en segundo plano.
+F12 y F13 se evalúan mediante las APIs de la v0.5 en la prueba de integración.
+Su incorporación a los veredictos de `opsec ejecutar` sigue pendiente.
